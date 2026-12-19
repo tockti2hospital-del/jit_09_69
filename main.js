@@ -1,3 +1,6 @@
+/* เลขเวอร์ชันเว็บแอป: เปลี่ยนทุกครั้งที่ออกเวอร์ชันใหม่ */
+window.APP_VERSION = '2.1.0';
+window.APP_BUILD = '2026-12-19';
 (function () {
   var C = window.CONFIG || {};
   var PAGES = ['home', 'orgs', 'criteria', 'start', 'help', 'updates'];
@@ -13,6 +16,8 @@
   if (!C.addFriendUrl) $('noLink').hidden = false;
   if (C.qrImage) { $('qrImg').src = C.qrImage; $('qrBox').hidden = false; }
   if (C.contact) $('contactLine').textContent = C.contact;
+  document.querySelectorAll('[data-appver]').forEach(function (e) { e.textContent = 'v' + window.APP_VERSION; e.title = 'เว็บแอปเวอร์ชัน ' + window.APP_VERSION + ' (' + window.APP_BUILD + ')'; });
+  document.querySelectorAll('[data-appver-long]').forEach(function (e) { e.textContent = 'เว็บแอปเวอร์ชัน ' + window.APP_VERSION + ' · ' + window.APP_BUILD; });
 
   /* ---------- สลับหน้า ---------- */
   function parseHash() {
@@ -81,7 +86,7 @@
   function loadPublic() {
     if (!C.apiUrl) { $('statsErr').hidden = false; return; }
     fetch(C.apiUrl + '?action=public').then(function (r) { return r.json(); }).then(function (d) {
-      if (!d.ok) throw 0; ORGS = d.list || []; renderStats(d.stats); renderOrgs(); renderUpdates(d.updates || []);
+      if (!d.ok) throw 0; ORGS = d.list || []; renderStats(d.stats); renderOrgs(); renderUpdates(d.updates || []); setUpd(d.updates || []);
     }).catch(function () {
       document.querySelectorAll('[data-count]').forEach(function (e) { e.textContent = '–'; }); renderStats({ byType: {} }, true);
       document.querySelectorAll('[data-count]').forEach(function (e) { e.textContent = '–'; });
@@ -138,18 +143,41 @@
     return best.filter(function (b) { return b.t === top && (top !== 0 || b.len === topLen); }).map(function (b) { return b.r; });
   }
   var cat = 'all';
-  function card(r) {
-    var title = el('b', { textContent: r.short });
-    if (r.status === 'cancelled') title.append(el('span', { className: 'badge', textContent: 'ยกเลิก' }));
-    var b = el('button', { className: 'dz glass glow', type: 'button' }, el('div', { className: 'th' }, el('img', { src: M.base + r.images[0].pre, alt: '', loading: 'lazy' })),
-      el('div', { className: 'tx' }, title, el('small', { textContent: 'หน้า ' + Array.from(new Set(r.pages)).join(', ') + (r.images.length > 1 ? ' · ' + r.images.length + ' ภาพ' : '') })));
-    b.addEventListener('click', function () { openDlg(r); }); return b;
+  /* อัปเดตรายโรคจากชีท: จับคู่ด้วยชื่อโรค */
+  var UPD = {};
+  function setUpd(list) {
+    UPD = {};
+    (list || []).forEach(function (u) { var k = norm(u.n); if (k && !UPD[k]) UPD[k] = u; });
+    if (M) renderCriteria();
+  }
+  function updOf(r) {
+    var keys = [r.short, r.title].concat(r.covers || []).map(norm);
+    for (var i = 0; i < keys.length; i++) if (keys[i] && UPD[keys[i]]) return UPD[keys[i]];
+    return null;
+  }
+  function verOf(r) { return r.ver_label || M.label; }
+  function row(r, n) {
+    var name = el('span', { className: 'dl-n', textContent: r.short });
+    var tags = el('span', { className: 'dl-tags' });
+    tags.append(el('span', { className: 'tag ver', textContent: 'ฉบับ ' + verOf(r) }));
+    var u = updOf(r);
+    if (u) tags.append(el('span', { className: 'tag new', textContent: 'อัปเดต ' + u.d }));
+    if (r.status === 'cancelled') tags.append(el('span', { className: 'tag off', textContent: 'ยกเลิก' }));
+    var sub = el('small', { textContent: 'หน้า ' + Array.from(new Set(r.pages)).join(', ') + (r.images.length > 1 ? ' · ' + r.images.length + ' ภาพ' : '') + ' · ' + (r.category || 'อื่นๆ') });
+    var b = el('button', { className: 'dl-row', type: 'button' },
+      el('span', { className: 'dl-no', textContent: String(n) }),
+      el('span', { className: 'dl-tx' }, name, sub, tags),
+      el('span', { className: 'dl-go' }));
+    b.lastChild.innerHTML = icon('right');
+    b.setAttribute('aria-label', r.short + ' ฉบับ ' + verOf(r) + (u ? ' อัปเดต ' + u.d : '') + ' แตะเพื่อดูภาพเกณฑ์');
+    b.addEventListener('click', function () { openDlg(r); });
+    return el('li', {}, b);
   }
   function renderCriteria() {
     var q = $('q').value.trim(), found = search(q).filter(function (r) { return cat === 'all' || (r.category || 'อื่นๆ') === cat; }), box = $('results'); box.replaceChildren();
-    $('meta').textContent = q || cat !== 'all' ? (found.length ? 'พบ ' + found.length + ' รายการ' : '') : 'ทั้งหมด ' + M.records.length + ' รายการ แตะเพื่อดูภาพเกณฑ์';
-    if (!found.length) { box.append(el('p', { className: 'empty', style: 'grid-column:1/-1', textContent: 'ไม่พบโรค “' + q + '” ลองชื่ออื่นหรือชื่อภาษาอังกฤษ' })); return; }
-    found.forEach(function (r) { box.append(card(r)); });
+    $('meta').textContent = q || cat !== 'all' ? (found.length ? 'พบ ' + found.length + ' รายการ' : '') : 'ทั้งหมด ' + M.records.length + ' รายการ · ฉบับ ' + M.label + ' · แตะชื่อโรคเพื่อดูภาพเกณฑ์';
+    if (!found.length) { box.append(el('li', { className: 'empty', textContent: 'ไม่พบโรค “' + q + '” ลองชื่ออื่นหรือชื่อภาษาอังกฤษ' })); return; }
+    found.forEach(function (r, k) { box.append(row(r, k + 1)); });
   }
   function buildChips() {
     var cats = Array.from(new Set(M.records.map(function (r) { return r.category || 'อื่นๆ'; })));
@@ -161,7 +189,7 @@
   }
   function openDlg(r) {
     var pages = Array.from(new Set(r.pages)).join(', ');
-    $('dtitle').replaceChildren(document.createTextNode(r.title || r.short), el('small', { textContent: 'เกณฑ์สอบสวนโรค ฉบับ ' + M.label + (M.effective ? ' (มีผล ' + M.effective + ')' : '') + ' · หน้า ' + pages + (r.status === 'cancelled' ? ' · สถานะในเอกสาร: ยกเลิก' : '') + (r.covers && r.covers.length > 1 ? ' · ครอบคลุม: ' + r.covers.join(', ') : '') }));
+    $('dtitle').replaceChildren(document.createTextNode(r.title || r.short), el('small', { textContent: 'เกณฑ์สอบสวนโรค ฉบับ ' + verOf(r) + (updOf(r) ? ' · อัปเดต ' + updOf(r).d : '') + (M.effective ? ' (มีผล ' + M.effective + ')' : '') + ' · หน้า ' + pages + (r.status === 'cancelled' ? ' · สถานะในเอกสาร: ยกเลิก' : '') + (r.covers && r.covers.length > 1 ? ' · ครอบคลุม: ' + r.covers.join(', ') : '') }));
     var body = $('dbody'); body.replaceChildren();
     var share = el('button', { className: 'btn sm', type: 'button' }); share.innerHTML = icon('copy') + 'คัดลอกลิงก์';
     share.addEventListener('click', function () { var u = location.origin + location.pathname + '#/criteria?q=' + encodeURIComponent(r.short) + '&open=1'; copyText(u).then(function () { toast('คัดลอกลิงก์แล้ว'); }); });

@@ -10,14 +10,14 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/ibm-plex-sans-thai-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css">
-<script src="app.js"></script>
+<link rel="stylesheet" href="app.css?v=2.1.0">
+<script src="app.js?v=2.1.0"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i></div>
 
 <header class="top">
-  <a data-logo href="#/home" aria-label="หน้าแรก"></a><b class="brandName">บอทเกณฑ์สอบสวนโรค</b>
+  <a data-logo href="#/home" aria-label="หน้าแรก"></a><b class="brandName">บอทเกณฑ์สอบสวนโรค</b><span class="appver" data-appver style="margin-right:auto;align-self:flex-end;padding-bottom:4px"></span>
   <button class="iconbtn" data-theme-btn aria-label="เปลี่ยนธีม"><i data-i="palette"></i></button>
 </header>
 
@@ -33,7 +33,7 @@
       <a href="#/help" data-p="4"><i data-i="help"></i><span>ช่วยเหลือ</span></a>
       <a href="#/updates" data-p="5"><i data-i="bell"></i><span>อัปเดต</span></a>
     </nav>
-    <div class="rail-foot"><button class="iconbtn" data-theme-btn aria-label="เปลี่ยนธีม"><i data-i="palette"></i></button></div>
+    <div class="rail-foot"><button class="iconbtn" data-theme-btn aria-label="เปลี่ยนธีม"><i data-i="palette"></i></button><span class="appver" data-appver></span></div>
   </aside>
 
   <main class="stage" id="stage" data-swipe>
@@ -104,7 +104,7 @@
         <label class="field rise" style="--d:1;flex:none"><i data-i="search"></i><input type="search" id="q" placeholder="เช่น หัด, dengue, ไข้เลือดออก, PM2.5" autocomplete="off" aria-label="ค้นหาชื่อโรค"></label>
         <div class="chips rise" id="catChips" style="--d:2" data-noswipe></div>
         <p class="hint" id="meta" aria-live="polite">กำลังโหลดรายการ…</p>
-        <div class="cards" id="results"></div>
+        <ul class="dlist glass" id="results" data-noswipe></ul>
       </div></section>
 
       <!-- 4 เริ่มใช้ -->
@@ -143,6 +143,7 @@
         </div>
         <div class="note glass rise" style="--d:3"><i data-i="alert"></i><span><b>โปรดทราบ</b> บริการนี้ช่วยเปิดดูเกณฑ์ได้เร็วขึ้นเท่านั้น เมื่อใช้ตัดสินใจจริง ให้ตรวจกับเอกสารต้นฉบับฉบับล่าสุดเสมอ</span></div>
         <p class="hint" id="ver" style="text-align:center">ฉบับที่ใช้: กำลังโหลด…</p>
+        <p class="hint" data-appver-long style="text-align:center;margin-top:-6px"></p>
       </div></section>
       <!-- 6 อัปเดต -->
       <section class="page" id="p-updates" aria-label="อัปเดต"><div class="inner" style="justify-content:flex-start">
@@ -171,7 +172,7 @@
   <div class="dhead"><h3 id="dtitle"></h3><button class="iconbtn" id="dclose" type="button" aria-label="ปิด"><i data-i="x"></i></button></div>
   <div class="dbody" id="dbody"></div>
 </dialog>
-<script src="config.js"></script>
-<script src="main.js"></script>
+<script src="config.js?v=2.1.0"></script>
+<script src="main.js?v=2.1.0"></script>
 </body>
 </html>

@@ -224,3 +224,23 @@ html[data-theme=light] .iconbtn .ic{color:var(--c-purple)}
 .eyebrow{background:linear-gradient(90deg,var(--c-purple),var(--c-blue));color:#fff;border:0;font-weight:600}.eyebrow i{background:#fff}
 .btn:not(.primary) .ic{color:var(--a1)}
 @media(max-width:899px){#p-orgs .g3 .stat{padding:14px 12px}.g5 .stat .ico{display:none}}
+
+/* ---------- รายชื่อโรคแบบลิสต์ (v2.1.0) ---------- */
+.dlist{list-style:none;margin:0;padding:6px;display:flex;flex-direction:column}
+.dlist>li+li{border-top:1px solid var(--bd)}
+.dlist>li.empty{padding:22px;text-align:center;color:var(--mu)}
+.dl-row{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:12px 12px;font:inherit;color:inherit;text-align:left;background:none;border:0;border-radius:14px;cursor:pointer;transition:background .2s}
+.dl-row:hover{background:var(--gl2)}.dl-row:active{transform:scale(.99)}
+.dl-row:focus-visible{outline:2px solid var(--a1);outline-offset:-2px}
+.dl-no{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:13px;font-variant-numeric:tabular-nums;color:var(--at);background:var(--gl2);border:1px solid var(--bd)}
+.dl-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.dl-n{font-weight:500;line-height:1.4;overflow-wrap:anywhere}
+.dl-tx small{color:var(--mu);font-size:13px}
+.dl-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.tag{font-size:12px;line-height:1;padding:5px 9px;border-radius:999px;border:1px solid var(--bd);background:var(--gl);color:var(--mu);white-space:nowrap}
+.tag.ver{color:var(--at)}
+.tag.new{background:var(--a1);border-color:transparent;color:var(--on);font-weight:500}
+.tag.off{background:rgba(220,60,60,.14);color:#d64545;border-color:rgba(220,60,60,.3)}
+.dl-go{flex:none;width:18px;height:18px;color:var(--mu)}.dl-go svg{width:100%;height:100%;fill:currentColor}
+.appver{font-size:11px;color:var(--mu);letter-spacing:.02em}
+@media(max-width:480px){.dl-row{gap:10px;padding:11px 8px}.dl-no{width:30px;height:30px;font-size:12px}}
