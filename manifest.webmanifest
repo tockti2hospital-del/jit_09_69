@@ -1,6 +1,6 @@
 {
-  "name": "บอทเกณฑ์สอบสวนโรค",
-  "short_name": "เกณฑ์สอบสวนโรค",
+  "name": "CDC@Criteria",
+  "short_name": "CDC@Criteria",
   "description": "พิมพ์ชื่อโรคใน LINE กลุ่ม แล้วได้ภาพเกณฑ์สอบสวนโรคทันที",
   "start_url": "./",
   "scope": "./",

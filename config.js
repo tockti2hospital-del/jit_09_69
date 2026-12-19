@@ -1,6 +1,6 @@
 /* ตั้งค่าหน้าเว็บ แก้ไฟล์นี้ไฟล์เดียว */
 window.CONFIG = {
-  botName: "บอทเกณฑ์สอบสวนโรค",
+  botName: "CDC@Criteria",
   orgName: "",          // เช่น "ทีมสอบสวนโรค โรงพยาบาล..." (เว้นว่างได้)
   addFriendUrl: "https://line.me/R/ti/p/@249wjjoq",     // เช่น "https://line.me/R/ti/p/@xxxxxxx" (LINE Official Account Manager)
   qrImage: "",          // เช่น "qr.png" วางไฟล์ไว้ข้าง index.html (เว้นว่างได้)
