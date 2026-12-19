@@ -1,241 +1,177 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-theme="dark" data-accent="emerald">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>บอทเกณฑ์สอบสวนโรค</title>
 <meta name="description" content="พิมพ์ชื่อโรคใน LINE กลุ่ม แล้วบอทส่งภาพเกณฑ์สอบสวนโรคขึ้นมาในกลุ่มทันที">
-<link rel="icon" href="data:,">
+<meta name="theme-color" content="#03100b">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/ibm-plex-sans-thai-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
-<script src="config.js"></script>
+<script src="app.js"></script>
 </head>
 <body>
-<nav class="nav"><div class="wrap">
-  <a class="brand" href="#top"><span class="mark" aria-hidden="true">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h4l2-6 4 12 2-6h4"/></svg></span><span id="brandName">บอทเกณฑ์สอบสวนโรค</span></a>
-  <a class="lnk" href="#orgs">หน่วยงาน</a><a class="lnk" href="#how">เริ่มใช้งาน</a><a class="lnk" href="#search">ค้นหาเกณฑ์</a>
-  <a class="btn primary sm" href="register.html" id="navReg">ลงทะเบียน</a>
-</div></nav>
+<div class="aurora" aria-hidden="true"><i></i><i></i></div>
 
-<header class="hero" id="top"><div class="wrap">
-  <div>
-    <span class="eyebrow" id="orgName">เครื่องมือสำหรับทีมสอบสวนโรค</span>
-    <h1>เกณฑ์สอบสวนโรค<br>พิมพ์ชื่อโรค แล้วได้ภาพทันที</h1>
-    <p class="lead">พิมพ์ชื่อโรคในกลุ่ม LINE เช่น <code>/หัด</code> บอทส่งภาพเกณฑ์การออกสอบสวนโรคของโรคนั้นขึ้นมาในกลุ่ม ทุกคนเห็นพร้อมกัน ไม่ต้องเปิดเอกสาร 52 หน้า</p>
-    <div class="cta">
-      <a class="btn primary" id="addBtn" href="#" hidden>เพิ่มเพื่อนใน LINE</a>
-      <a class="btn" href="#how">วิธีเริ่มใช้กับกลุ่มของคุณ</a>
+<header class="top">
+  <a data-logo href="#/home" aria-label="หน้าแรก"></a><b class="brandName">บอทเกณฑ์สอบสวนโรค</b>
+  <button class="iconbtn" data-theme-btn aria-label="เปลี่ยนธีม"><i data-i="palette"></i></button>
+</header>
+
+<div class="app" id="app" style="--i:0">
+  <aside class="rail">
+    <a data-logo href="#/home" aria-label="หน้าแรก"></a>
+    <nav class="nav glass" aria-label="เมนูหลัก">
+      <span class="pill" aria-hidden="true"></span>
+      <a href="#/home" data-p="0"><i data-i="home"></i><span>หน้าแรก</span></a>
+      <a href="#/orgs" data-p="1"><i data-i="chart"></i><span>หน่วยงาน</span></a>
+      <a href="#/criteria" data-p="2"><i data-i="search"></i><span>เกณฑ์</span></a>
+      <a href="#/start" data-p="3"><i data-i="flag"></i><span>เริ่มใช้</span></a>
+      <a href="#/help" data-p="4"><i data-i="help"></i><span>ช่วยเหลือ</span></a>
+      <a href="#/updates" data-p="5"><i data-i="bell"></i><span>อัปเดต</span></a>
+    </nav>
+    <div class="rail-foot"><button class="iconbtn" data-theme-btn aria-label="เปลี่ยนธีม"><i data-i="palette"></i></button></div>
+  </aside>
+
+  <main class="stage" id="stage" data-swipe>
+    <div class="track" id="track">
+
+      <!-- 1 หน้าแรก -->
+      <section class="page" id="p-home" aria-label="หน้าแรก"><div class="inner">
+        <div class="hero">
+          <div style="display:grid;gap:20px">
+            <span class="eyebrow rise" style="--d:0"><i></i><span id="orgName">เครื่องมือสำหรับทีมสอบสวนโรค</span></span>
+            <h1 class="rise" style="--d:1">พิมพ์ชื่อโรค<br><span class="grad">แล้วได้ภาพเกณฑ์ทันที</span></h1>
+            <p class="lead rise" style="--d:2">พิมพ์ในกลุ่ม LINE เช่น <code>/หัด</code> บอทส่งภาพเกณฑ์การออกสอบสวนโรคของโรคนั้นขึ้นมาในกลุ่ม ทุกคนเห็นพร้อมกัน ไม่ต้องเปิดเอกสาร 52 หน้า</p>
+            <div class="cta rise" style="--d:3">
+              <a class="btn primary" id="addBtn" href="#" hidden><i data-i="userplus"></i>เพิ่มเพื่อนใน LINE</a>
+              <a class="btn" href="#/start">เริ่มใช้กับกลุ่มของคุณ<i data-i="arrow"></i></a>
+            </div>
+            <p class="hint rise" id="noLink" hidden style="--d:3">ยังไม่มีลิงก์เพิ่มเพื่อน ติดต่อผู้ดูแลเพื่อขอลิงก์</p>
+            <div class="car glass rise" id="car" style="--d:4" data-noswipe>
+              <div class="vp" id="carVp">
+                <div class="slide"><div class="bub"><i data-i="chat"></i></div><div><b>พิมพ์ชื่อโรคในกลุ่ม</b><span>ชื่อไทย อังกฤษ หรือชื่อย่อ บอทเข้าใจทั้งหมด</span></div></div>
+                <div class="slide"><div class="bub"><i data-i="image"></i></div><div><b>ได้ภาพเกณฑ์ตัดจากเอกสารจริง</b><span>กำกับฉบับและเลขหน้าทุกภาพ ไม่ต้องเชื่อข้อความที่พิมพ์ซ้ำ</span></div></div>
+                <div class="slide"><div class="bub"><i data-i="shield"></i></div><div><b>เปิดใช้เป็นรายกลุ่ม</b><span>ผู้ดูแลอนุมัติทุกกลุ่ม บอทไม่อ่านข้อความคุยทั่วไป</span></div></div>
+              </div>
+              <div class="dots" id="dots"></div>
+            </div>
+          </div>
+          <div class="phone glass rise" style="--d:2" aria-label="ตัวอย่างการสนทนา">
+            <div class="scr">
+              <div class="bar"><a data-logo aria-hidden="true"></a><span class="brandName">บอทเกณฑ์สอบสวนโรค</span></div>
+              <div class="me" id="demoMe" aria-live="polite"></div>
+              <div class="bot" id="demoBot"><b id="demoTitle">🔴 หัด (Measles)</b><br><span style="color:var(--mu)" id="demoSub">📋 เกณฑ์สอบสวนโรค · หน้า 19</span><br><span style="color:var(--mu)">👇 นำเรียนตามภาพ</span>
+                <img id="demoImg" alt="ตัวอย่างภาพเกณฑ์ที่บอทส่ง" hidden></div>
+            </div>
+          </div>
+        </div>
+        <div class="minis rise" style="--d:5">
+          <div class="stat glass"><div class="n" data-count="groups">–</div><div class="l">กลุ่มที่ยื่นขอ</div></div>
+          <div class="stat glass hl"><div class="n" data-count="active">–</div><div class="l">เปิดใช้แล้ว</div></div>
+          <div class="stat glass"><div class="n" data-count="provinces">–</div><div class="l">จังหวัด</div></div>
+        </div>
+      </div></section>
+
+      <!-- 2 หน่วยงาน -->
+      <section class="page" id="p-orgs" aria-label="หน่วยงาน"><div class="inner">
+        <div class="rise" style="--d:0"><h2>หน่วยงานที่ใช้บอท</h2><p class="lead" style="font-size:16px;margin-top:6px">ตัวเลขจากทะเบียนจริง อัปเดตทุกครั้งที่ผู้ดูแลอนุมัติ</p></div>
+        <div class="g3 rise" style="--d:1">
+          <div class="stat glass glow"><span class="ico"><i data-i="users"></i></span><div class="n" data-count="groups">–</div><div class="l">กลุ่มที่ยื่นขอทั้งหมด</div></div>
+          <div class="stat glass glow hl"><span class="ico"><i data-i="check"></i></span><div class="n" data-count="active">–</div><div class="l">เปิดใช้งานแล้ว</div></div>
+          <div class="stat glass glow"><span class="ico"><i data-i="pulse"></i></span><div class="n" data-count="pending">–</div><div class="l">รอตรวจสอบ</div></div>
+        </div>
+        <div class="g5 rise" id="typeCards" style="--d:2"></div>
+        <p class="hint" id="statsErr" hidden>โหลดตัวเลขไม่สำเร็จ ลองรีเฟรชหน้านี้ภายหลัง</p>
+        <div class="glass rise" style="--d:3;overflow:hidden">
+          <div class="tools pad" style="padding-bottom:12px">
+            <label class="field"><i data-i="search"></i><input type="search" id="oq" placeholder="ค้นหาหน่วยงานหรือจังหวัด" aria-label="ค้นหาหน่วยงาน"></label>
+            <div class="chips" role="group" aria-label="กรองสถานะ" data-noswipe>
+              <button class="chip" data-st="all" aria-pressed="true">ทั้งหมด</button><button class="chip" data-st="active" aria-pressed="false">เปิดใช้แล้ว</button><button class="chip" data-st="pending" aria-pressed="false">รอตรวจสอบ</button>
+            </div>
+          </div>
+          <div class="tblw" data-noswipe><table class="tbl"><thead><tr><th>หน่วยงาน</th><th>ประเภท</th><th>จังหวัด</th><th>สถานะ</th></tr></thead><tbody id="orgBody"><tr><td colspan="4" class="empty">กำลังโหลด…</td></tr></tbody></table></div>
+          <div style="display:flex;justify-content:center;padding:12px" id="orgMore" hidden><button class="btn sm" id="orgMoreBtn" type="button">แสดงเพิ่ม</button></div>
+        </div>
+      </div></section>
+
+      <!-- 3 ค้นหาเกณฑ์ -->
+      <section class="page" id="p-criteria" aria-label="ค้นหาเกณฑ์"><div class="inner" style="justify-content:flex-start">
+        <div class="rise" style="--d:0"><h2>ค้นหาเกณฑ์สอบสวนโรค</h2><p class="lead" style="font-size:16px;margin-top:6px">ใช้ได้โดยไม่ต้องมี LINE พิมพ์ชื่อโรค ชื่ออังกฤษ หรือชื่อย่อ</p></div>
+        <label class="field rise" style="--d:1;flex:none"><i data-i="search"></i><input type="search" id="q" placeholder="เช่น หัด, dengue, ไข้เลือดออก, PM2.5" autocomplete="off" aria-label="ค้นหาชื่อโรค"></label>
+        <div class="chips rise" id="catChips" style="--d:2" data-noswipe></div>
+        <p class="hint" id="meta" aria-live="polite">กำลังโหลดรายการ…</p>
+        <div class="cards" id="results"></div>
+      </div></section>
+
+      <!-- 4 เริ่มใช้ -->
+      <section class="page" id="p-start" aria-label="เริ่มใช้งาน"><div class="inner">
+        <div class="rise" style="--d:0"><h2>เริ่มใช้กับกลุ่มของคุณ</h2><p class="lead" style="font-size:16px;margin-top:6px">ใช้เวลาไม่กี่นาที ผู้ดูแลอนุมัติเป็นรายกลุ่ม</p></div>
+        <div class="steps">
+          <div class="step glass glow rise" style="--d:1"><span class="no">1</span><div class="bub"><i data-i="userplus"></i></div><b>เชิญบอทเข้ากลุ่ม</b><span>เพิ่มบอทเป็นเพื่อน แล้วเชิญเข้ากลุ่ม LINE ของทีม</span></div>
+          <div class="step glass glow rise" style="--d:2"><span class="no">2</span><div class="bub"><i data-i="chat"></i></div><b>กดปุ่มลงทะเบียน</b><span>บอทส่งการ์ดในกลุ่มให้เอง กรอกข้อมูลหน่วยงานไม่กี่ช่อง ไม่ต้องคัดลอกรหัสใดๆ</span></div>
+          <div class="step glass glow rise" style="--d:3"><span class="no">3</span><div class="bub"><i data-i="check"></i></div><b>รอผู้ดูแลเปิดใช้</b><span>เมื่อสถานะเป็น “เปิดใช้แล้ว” พิมพ์ชื่อโรคได้ทันที</span></div>
+        </div>
+        <div class="two">
+          <div class="glass pad rise" style="--d:4"><div class="cta"><a class="btn primary" id="addBtn2" href="#" hidden><i data-i="userplus"></i>เพิ่มเพื่อนใน LINE</a><a class="btn" href="register.html">ลงทะเบียนกลุ่ม</a></div>
+            <p class="hint" style="margin-top:12px">ปุ่มลงทะเบียนควรเปิดจากการ์ดที่บอทส่งในกลุ่ม เพราะลิงก์ผูกกับกลุ่มนั้นอยู่</p>
+            <div id="qrBox" hidden style="margin-top:14px"><img id="qrImg" alt="QR code เพิ่มบอทเป็นเพื่อนใน LINE" width="132" height="132" style="border-radius:16px;background:#fff;padding:7px;border:1px solid var(--bd)"></div></div>
+          <div class="glass pad rise" style="--d:5"><div class="sec-t" style="padding:0 0 8px"><i data-i="phone"></i>ติดต่อผู้ดูแล</div><p id="contactLine" style="color:var(--mu);font-size:15px">ติดต่อผู้ดูแลระบบเพื่อขอเปิดใช้งานหรือสอบถามเพิ่มเติม</p></div>
+        </div>
+      </div></section>
+
+      <!-- 5 ช่วยเหลือ -->
+      <section class="page" id="p-help" aria-label="ช่วยเหลือ"><div class="inner">
+        <div class="rise" style="--d:0"><h2>คำสั่งและคำถามที่พบบ่อย</h2><p class="lead" style="font-size:16px;margin-top:6px">บอทตอบเฉพาะข้อความที่ขึ้นต้นด้วย <code>/</code> หรือ <code>เกณฑ์ </code> แตะคำสั่งเพื่อคัดลอก</p></div>
+        <div class="two">
+          <div class="glass rise" style="--d:1;overflow:hidden"><div class="sec-t"><i data-i="chat"></i>คำสั่งในกลุ่ม</div>
+            <button class="cmd" data-copy="/หัด"><code>/หัด</code><span>ภาพเกณฑ์ของโรคนั้น พร้อมฉบับและเลขหน้า</span></button>
+            <button class="cmd" data-copy="/ไข้เลือดออก"><code>/ไข้เลือดออก</code><span>ใช้ชื่อเรียกอื่นหรือชื่อย่อได้ ถ้าซ้ำหลายรายการ บอทส่งปุ่มให้เลือก</span></button>
+            <button class="cmd" data-copy="/รายชื่อโรค"><code>/รายชื่อโรค</code><span>รายชื่อทุกโรคแยกตามหมวด</span></button>
+            <button class="cmd" data-copy="/เวอร์ชัน"><code>/เวอร์ชัน</code><span>ฉบับเกณฑ์ที่บอทใช้อยู่ และวันที่มีผล</span></button>
+            <button class="cmd" data-copy="/ขอใช้"><code>/ขอใช้</code><span>ส่งการ์ดลงทะเบียนซ้ำ (ใช้ในกลุ่ม)</span></button>
+          </div>
+          <div class="glass rise" style="--d:2;overflow:hidden"><div class="sec-t"><i data-i="help"></i>คำถามที่พบบ่อย</div>
+            <details><summary>บอทอ่านข้อความในกลุ่มของเราไหม</summary><p>ข้อจำกัดของ LINE ทำให้บอทในกลุ่มได้รับทุกข้อความ แต่ระบบทิ้งข้อความที่ไม่ใช่คำสั่งทันที ไม่ตอบและไม่เก็บเนื้อหา ระบบเก็บเฉพาะรหัสกลุ่มตอนบอทเข้ากลุ่มหรือพิมพ์ /ขอใช้ เพื่อให้ผู้ดูแลอนุมัติได้</p></details>
+            <details><summary>ภาพเกณฑ์มาจากไหน</summary><p>ตัดจากเอกสารต้นฉบับโดยตรง ไม่ได้พิมพ์ซ้ำหรือแก้ไขเนื้อหา มีหัวตารางติดมา และบอทแจ้งฉบับกับเลขหน้ากำกับทุกครั้ง</p></details>
+            <details><summary>ข้อมูลที่ลงทะเบียนแสดงที่ไหน</summary><p>รายชื่อสาธารณะแสดงเฉพาะชื่อหน่วยงาน ประเภท จังหวัด และสถานะ ชื่อผู้ติดต่อ เบอร์โทร และรหัสกลุ่ม เห็นเฉพาะผู้ดูแล</p></details>
+            <details><summary>เมื่อมีเกณฑ์ฉบับใหม่</summary><p>ผู้ดูแลนำเข้าเอกสารใหม่ บอทและหน้านี้เปลี่ยนเองภายในไม่กี่นาที ไม่ต้องลงทะเบียนกลุ่มใหม่</p></details>
+          </div>
+        </div>
+        <div class="note glass rise" style="--d:3"><i data-i="alert"></i><span><b>โปรดทราบ</b> บริการนี้ช่วยเปิดดูเกณฑ์ได้เร็วขึ้นเท่านั้น เมื่อใช้ตัดสินใจจริง ให้ตรวจกับเอกสารต้นฉบับฉบับล่าสุดเสมอ</span></div>
+        <p class="hint" id="ver" style="text-align:center">ฉบับที่ใช้: กำลังโหลด…</p>
+      </div></section>
+      <!-- 6 อัปเดต -->
+      <section class="page" id="p-updates" aria-label="อัปเดต"><div class="inner" style="justify-content:flex-start">
+        <div class="rise" style="--d:0"><h2>ประวัติอัปเดต</h2><p class="lead" style="font-size:16px;margin-top:6px">เวอร์ชันเกณฑ์ที่ใช้อยู่ และการเปลี่ยนแปลงรายโรค</p></div>
+        <div class="glass pad rise" style="--d:1" id="verCard">
+          <div style="display:flex;align-items:center;gap:14px">
+            <div class="bub" style="width:50px;height:50px;border-radius:16px"><i data-i="shield"></i></div>
+            <div><b id="upVer" style="font-size:18px">กำลังโหลด…</b><br><span style="color:var(--mu);font-size:14px" id="upEff"></span></div>
+          </div>
+          <p style="color:var(--mu);font-size:15px;margin-top:12px" id="upCount"></p>
+        </div>
+        <div class="glass rise" style="--d:2;overflow:hidden">
+          <div class="sec-t"><i data-i="bug"></i>อัปเดตรายโรค</div>
+          <div id="upBody"><p class="empty">กำลังโหลดข้อมูลอัปเดต…</p></div>
+        </div>
+      </div></section>
+
     </div>
-    <p class="hint" id="noLink" hidden>ยังไม่มีลิงก์เพิ่มเพื่อนในหน้านี้ ติดต่อผู้ดูแลเพื่อขอลิงก์</p>
-    <div id="qrBox" hidden style="margin-top:18px"><img id="qrImg" alt="QR code เพิ่มบอทเป็นเพื่อนใน LINE" width="140" height="140" style="border-radius:12px;border:1px solid var(--line);background:#fff;padding:6px"></div>
-  </div>
-  <div class="phone" aria-label="ตัวอย่างการสนทนา">
-    <div class="chat">
-      <div class="me">/หัด</div>
-      <div class="bot"><b id="demoTitle">🔴 หัด (Measles)</b><br><span style="color:var(--muted)" id="demoSub">📋 เกณฑ์สอบสวนโรค · หน้า 19</span>
-        <img id="demoImg" alt="ตัวอย่างภาพเกณฑ์ที่บอทส่ง" hidden></div>
-    </div>
-  </div>
-</div></header>
+    <button class="btn iconbtn pn prev" id="prevBtn" aria-label="หน้าก่อนหน้า"><i data-i="left"></i></button>
+    <button class="btn iconbtn pn next" id="nextBtn" aria-label="หน้าถัดไป"><i data-i="right"></i></button>
+  </main>
+</div>
 
-<main>
-<section id="stats"><div class="wrap">
-  <div class="sec-h"><h2>กลุ่ม LINE ที่ยื่นขอใช้งาน</h2><p>ตัวเลขอัปเดตจากทะเบียนจริง ทุกครั้งที่ผู้ดูแลอนุมัติ</p></div>
-  <div class="grid g3" style="margin-bottom:14px">
-    <div class="card stat big"><div class="n" id="sGroups"><span class="sk"></span></div><div class="l">กลุ่มที่ยื่นขอทั้งหมด</div></div>
-    <div class="card stat"><div class="n" id="sActive"><span class="sk"></span></div><div class="l">เปิดใช้งานแล้ว</div></div>
-    <div class="card stat"><div class="n" id="sPending"><span class="sk"></span></div><div class="l">รอตรวจสอบ</div></div>
-  </div>
-  <div class="grid g5" id="typeCards"></div>
-  <p class="hint" id="statsErr" hidden>โหลดตัวเลขไม่สำเร็จ ลองรีเฟรชหน้านี้ภายหลัง</p>
-</div></section>
-
-<section id="orgs"><div class="wrap">
-  <div class="sec-h"><h2>รายชื่อหน่วยงาน</h2><p>หน่วยงานที่ลงทะเบียนไว้ และสถานะการเปิดใช้งาน</p></div>
-  <div class="tools">
-    <input type="search" id="oq" placeholder="ค้นหาชื่อหน่วยงานหรือจังหวัด" aria-label="ค้นหาหน่วยงาน">
-    <div role="group" aria-label="กรองสถานะ" style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="chip" data-st="all" aria-pressed="true">ทั้งหมด</button>
-      <button class="chip" data-st="active" aria-pressed="false">เปิดใช้แล้ว</button>
-      <button class="chip" data-st="pending" aria-pressed="false">รอตรวจสอบ</button>
-    </div>
-  </div>
-  <div class="card tcard"><table class="tbl"><thead><tr><th>หน่วยงาน</th><th>ประเภท</th><th>จังหวัด</th><th>สถานะ</th></tr></thead><tbody id="orgBody"><tr><td colspan="4" class="empty">กำลังโหลด…</td></tr></tbody></table>
-    <div class="more" id="orgMore" hidden><button class="btn sm" id="orgMoreBtn" type="button">แสดงเพิ่ม</button></div></div>
-</div></section>
-
-<section id="how"><div class="wrap">
-  <div class="sec-h"><h2>เริ่มใช้กับกลุ่มของคุณ</h2><p>ใช้เวลาไม่กี่นาที ผู้ดูแลอนุมัติเป็นรายกลุ่ม</p></div>
-  <ol class="steps grid g3">
-    <li class="card"><b>เชิญบอทเข้ากลุ่ม</b><span>เพิ่มบอทเป็นเพื่อน แล้วเชิญเข้ากลุ่ม LINE ของทีม</span></li>
-    <li class="card"><b>กดปุ่มลงทะเบียน</b><span>บอทส่งการ์ดพร้อมปุ่มลงทะเบียนในกลุ่มให้เอง กรอกข้อมูลหน่วยงานไม่กี่ช่อง ไม่ต้องคัดลอกรหัสใดๆ</span></li>
-    <li class="card"><b>รอผู้ดูแลเปิดใช้</b><span id="contactLine">ผู้ดูแลตรวจสอบและเปิดใช้ให้ เมื่อสถานะเป็น "เปิดใช้แล้ว" พิมพ์ชื่อโรคได้ทันที</span></li>
-  </ol>
-  <div class="cta" style="margin-top:22px"><a class="btn primary" href="register.html">ลงทะเบียนกลุ่ม</a></div>
-  <p class="hint">ปุ่มลงทะเบียนต้องเปิดจากการ์ดที่บอทส่งในกลุ่ม เพราะลิงก์ผูกกับกลุ่มนั้นอยู่</p>
-</div></section>
-
-<section id="commands"><div class="wrap">
-  <div class="sec-h"><h2>คำสั่งในกลุ่ม</h2><p>บอทตอบเฉพาะข้อความที่ขึ้นต้นด้วย <code>/</code> หรือ <code>เกณฑ์ </code> ข้อความคุยทั่วไปบอทไม่อ่าน</p></div>
-  <div class="card" style="padding:0"><table class="cmd"><tbody>
-    <tr><td><code>/หัด</code></td><td>ภาพเกณฑ์ของโรคนั้น พร้อมฉบับและเลขหน้า</td></tr>
-    <tr><td><code>/ไข้เลือดออก</code> <code>/pm2.5</code></td><td>ใช้ชื่อเรียกอื่นหรือชื่อย่อได้ ถ้าชื่อซ้ำหลายรายการ บอทส่งปุ่มให้เลือก</td></tr>
-    <tr><td><code>/รายชื่อโรค</code></td><td>รายชื่อทุกโรคแยกตามหมวด</td></tr>
-    <tr><td><code>/เวอร์ชัน</code></td><td>ฉบับเกณฑ์ที่บอทใช้อยู่</td></tr>
-    <tr><td><code>/ขอใช้</code></td><td>ส่งการ์ดลงทะเบียนซ้ำ (ใช้ในกลุ่ม)</td></tr>
-  </tbody></table></div>
-</div></section>
-
-<section id="search"><div class="wrap">
-  <div class="sec-h"><h2>ค้นหาเกณฑ์ในหน้านี้</h2><p>ใช้ได้โดยไม่ต้องมี LINE พิมพ์ชื่อโรค ชื่อภาษาอังกฤษ หรือชื่อย่อ</p></div>
-  <form class="tools" role="search" onsubmit="return false"><input type="search" id="q" placeholder="เช่น หัด, dengue, ไข้เลือดออก, PM2.5" autocomplete="off" aria-label="ค้นหาชื่อโรค"></form>
-  <p class="hint" id="meta" aria-live="polite" style="margin:0 0 10px">กำลังโหลดรายการ…</p>
-  <div id="results"></div>
-</div></section>
-
-<section id="faq"><div class="wrap">
-  <div class="sec-h"><h2>คำถามที่พบบ่อย</h2></div>
-  <details><summary>บอทอ่านข้อความในกลุ่มของเราไหม</summary><p>ข้อจำกัดของ LINE ทำให้บอทในกลุ่มได้รับทุกข้อความ แต่ระบบทิ้งข้อความที่ไม่ได้ขึ้นต้นด้วยคำสั่งทันที ไม่ตอบและไม่เก็บเนื้อหา เมื่อบอทเข้ากลุ่มหรือมีคนพิมพ์ /ขอใช้ ระบบบันทึกรหัสกลุ่มไว้ในทะเบียน เพื่อให้ผู้ดูแลอนุมัติได้</p></details>
-  <details><summary>ภาพเกณฑ์มาจากไหน</summary><p>ตัดจากเอกสารต้นฉบับโดยตรงเป็นภาพ ไม่ได้พิมพ์ซ้ำหรือแก้ไขเนื้อหา แต่ละภาพมีหัวตารางติดมา และบอทแจ้งฉบับกับเลขหน้ากำกับทุกครั้ง</p></details>
-  <details><summary>ข้อมูลที่ลงทะเบียนแสดงที่ไหนบ้าง</summary><p>รายชื่อหน่วยงานในหน้านี้แสดงเฉพาะชื่อหน่วยงาน ประเภท จังหวัด และสถานะ ส่วนชื่อผู้ติดต่อ เบอร์โทร และรหัสกลุ่ม เห็นเฉพาะผู้ดูแล</p></details>
-  <details><summary>เมื่อมีเกณฑ์ฉบับใหม่</summary><p>ผู้ดูแลนำเข้าเอกสารฉบับใหม่ บอทและหน้านี้เปลี่ยนไปใช้ฉบับใหม่เองภายในไม่กี่นาที ไม่ต้องลงทะเบียนกลุ่มใหม่</p></details>
-  <div class="note" style="margin-top:22px"><b>โปรดทราบ</b> บริการนี้ช่วยเปิดดูเกณฑ์ได้เร็วขึ้นเท่านั้น เมื่อใช้ตัดสินใจจริง ให้ตรวจกับเอกสารต้นฉบับฉบับล่าสุดเสมอ</div>
-</div></section>
-</main>
-
-<footer><div class="wrap"><span id="ver">ฉบับที่ใช้: กำลังโหลด…</span></div></footer>
-
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <dialog id="dlg" aria-labelledby="dtitle">
-  <div class="dhead"><h3 id="dtitle"></h3><button class="btn sm" id="dclose" type="button">ปิด</button></div>
+  <div class="dhead"><h3 id="dtitle"></h3><button class="iconbtn" id="dclose" type="button" aria-label="ปิด"><i data-i="x"></i></button></div>
   <div class="dbody" id="dbody"></div>
 </dialog>
-
-<script>
-const C = window.CONFIG || {};
-const $ = id => document.getElementById(id);
-const TYPES = ['โรงพยาบาล', 'สำนักงานสาธารณสุขอำเภอ', 'สำนักงานสาธารณสุขจังหวัด', 'รพ.สต.', 'อื่นๆ'];
-const TYPE_LABEL = { 'โรงพยาบาล': 'โรงพยาบาล', 'สำนักงานสาธารณสุขอำเภอ': 'สสอ.', 'สำนักงานสาธารณสุขจังหวัด': 'สสจ.', 'รพ.สต.': 'รพ.สต.', 'อื่นๆ': 'อื่นๆ' };
-const TYPE_FULL = { 'สำนักงานสาธารณสุขอำเภอ': 'สำนักงานสาธารณสุขอำเภอ', 'สำนักงานสาธารณสุขจังหวัด': 'สำนักงานสาธารณสุขจังหวัด' };
-
-function el(tag, props, ...kids) { const e = document.createElement(tag); Object.assign(e, props || {}); kids.forEach(k => e.append(k)); return e; }
-
-/* ---------- config ---------- */
-(function () {
-  $('brandName').textContent = C.botName || 'บอทเกณฑ์สอบสวนโรค';
-  document.title = C.botName || document.title;
-  if (C.orgName) $('orgName').textContent = C.orgName;
-  if (C.addFriendUrl) { const a = $('addBtn'); a.href = C.addFriendUrl; a.hidden = false; a.rel = 'noopener'; } else $('noLink').hidden = false;
-  if (C.qrImage) { $('qrImg').src = C.qrImage; $('qrBox').hidden = false; }
-  if (C.contact) $('contactLine').textContent = 'ผู้ดูแลตรวจสอบและเปิดใช้ให้ ติดต่อสอบถามได้ที่ ' + C.contact;
-})();
-
-/* ---------- สถิติและรายชื่อหน่วยงาน ---------- */
-let ORGS = [], stFilter = 'all', shown = 15;
-function num(n) { return Number(n || 0).toLocaleString('th-TH'); }
-
-function renderStats(s) {
-  $('sGroups').textContent = num(s.groups); $('sActive').textContent = num(s.active); $('sPending').textContent = num(s.pending);
-  const box = $('typeCards'); box.replaceChildren();
-  TYPES.forEach(t => {
-    const b = (s.byType || {})[t] || { total: 0, active: 0 };
-    box.append(el('div', { className: 'card stat small' }, el('div', { className: 'n', textContent: num(b.total) }),
-      el('div', { className: 'l', textContent: TYPE_FULL[t] || t }), el('small', { textContent: 'เปิดใช้แล้ว ' + num(b.active) })));
-  });
-}
-function renderOrgs() {
-  const q = $('oq').value.trim().toLowerCase();
-  const rows = ORGS.filter(o => (stFilter === 'all' || o.status === stFilter) && (!q || (o.org + ' ' + o.province + ' ' + o.district + ' ' + o.type).toLowerCase().includes(q)));
-  const body = $('orgBody'); body.replaceChildren();
-  if (!rows.length) {
-    body.append(el('tr', {}, el('td', { colSpan: 4, className: 'empty', textContent: ORGS.length ? 'ไม่พบหน่วยงานที่ค้นหา' : 'ยังไม่มีหน่วยงานลงทะเบียน เป็นรายแรกได้เลย' })));
-  }
-  rows.slice(0, shown).forEach(o => {
-    const where = o.province + (o.district ? ' · อ.' + o.district.replace(/^(อำเภอ|อ\.)\s*/, '') : '');
-    body.append(el('tr', {},
-      el('td', { className: 'org', textContent: o.org }),
-      el('td', { textContent: TYPE_LABEL[o.type] || o.type || '-' }),
-      el('td', { textContent: where }),
-      el('td', {}, el('span', { className: 'pill ' + o.status, textContent: o.status === 'active' ? 'เปิดใช้แล้ว' : 'รอตรวจสอบ' }))));
-  });
-  $('orgMore').hidden = rows.length <= shown;
-}
-async function loadPublic() {
-  if (!C.apiUrl) { $('statsErr').hidden = false; $('orgBody').replaceChildren(el('tr', {}, el('td', { colSpan: 4, className: 'empty', textContent: 'ยังไม่ได้ตั้งค่า apiUrl' }))); return; }
-  try {
-    const r = await fetch(C.apiUrl + '?action=public');
-    const d = await r.json();
-    if (!d.ok) throw new Error('bad');
-    ORGS = d.list || []; renderStats(d.stats); renderOrgs();
-  } catch (e) {
-    ['sGroups', 'sActive', 'sPending'].forEach(i => $(i).textContent = '–');
-    renderStats({ groups: 0, active: 0, pending: 0, byType: {} }); $('statsErr').hidden = false;
-    ['sGroups', 'sActive', 'sPending'].forEach(i => $(i).textContent = '–');
-    $('orgBody').replaceChildren(el('tr', {}, el('td', { colSpan: 4, className: 'empty', textContent: 'โหลดรายชื่อไม่สำเร็จ ลองรีเฟรชหน้านี้' })));
-  }
-}
-$('oq').addEventListener('input', () => { shown = 15; renderOrgs(); });
-$('orgMoreBtn').addEventListener('click', () => { shown += 30; renderOrgs(); });
-document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
-  stFilter = c.dataset.st; shown = 15;
-  document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', String(x === c))); renderOrgs();
-}));
-
-/* ---------- ค้นหาเกณฑ์ (ตรรกะเดียวกับบอท) ---------- */
-let M = null;
-function norm(s) { return String(s || '').toLowerCase().replace(/\u0e4d\u0e32/g, '\u0e33').replace(/[\s\u200b-\u200d\ufeff\-_.,;:()\/\\'"\u2019\u201c\u201d]/g, ''); }
-function search(q) {
-  const n = norm(q); if (!n) return M.records.slice();
-  const best = [];
-  M.records.forEach(r => {
-    let t = -1, len = 0;
-    r._n.forEach(a => {
-      let tt = -1;
-      if (a === n) tt = 3; else if (n.length >= 2 && a.startsWith(n)) tt = 2; else if (n.length >= 2 && a.includes(n)) tt = 1; else if (a.length >= 3 && n.includes(a)) tt = 0;
-      if (tt > t || (tt === t && tt === 0 && a.length > len)) { t = tt; len = a.length; }
-    });
-    if (t >= 0) best.push({ r, t, len });
-  });
-  const top = Math.max(-1, ...best.map(b => b.t)), topLen = Math.max(0, ...best.filter(b => b.t === 0).map(b => b.len));
-  return best.filter(b => b.t === top && (top !== 0 || b.len === topLen)).map(b => b.r);
-}
-function rowFor(r) {
-  const title = el('b', { textContent: r.short });
-  if (r.status === 'cancelled') title.append(el('span', { className: 'badge', textContent: 'ยกเลิก' }));
-  const b = el('button', { className: 'row', type: 'button' }, el('img', { src: M.base + r.images[0].pre, alt: '', loading: 'lazy' }),
-    el('span', { className: 't' }, title, el('small', { textContent: 'หน้า ' + [...new Set(r.pages)].join(', ') + (r.images.length > 1 ? ' · ' + r.images.length + ' ภาพ' : '') })));
-  b.addEventListener('click', () => openDlg(r)); return b;
-}
-function renderCriteria() {
-  const q = $('q').value.trim(), found = search(q), box = $('results'); box.replaceChildren();
-  $('meta').textContent = q ? (found.length ? 'พบ ' + found.length + ' รายการ' : '') : 'ทั้งหมด ' + M.records.length + ' รายการ แตะเพื่อดูภาพเกณฑ์';
-  if (!found.length) { box.append(el('p', { className: 'empty', textContent: 'ไม่พบโรค “' + q + '” ลองชื่ออื่นหรือชื่อภาษาอังกฤษ' })); return; }
-  const g = new Map(); found.forEach(r => { const c = r.category || 'อื่นๆ'; if (!g.has(c)) g.set(c, []); g.get(c).push(r); });
-  g.forEach((rs, c) => { box.append(el('div', { className: 'cat', textContent: c })); const ul = el('ul', { className: 'list' }); rs.forEach(r => ul.append(el('li', {}, rowFor(r)))); box.append(ul); });
-}
-function openDlg(r) {
-  const pages = [...new Set(r.pages)].join(', ');
-  $('dtitle').replaceChildren(document.createTextNode(r.title || r.short), el('small', { textContent: 'เกณฑ์สอบสวนโรค ฉบับ ' + M.label + ' · หน้า ' + pages + (r.status === 'cancelled' ? ' · สถานะในเอกสาร: ยกเลิก' : '') + (r.covers && r.covers.length > 1 ? ' · ครอบคลุม: ' + r.covers.join(', ') : '') }));
-  const body = $('dbody'); body.replaceChildren();
-  r.images.forEach(im => { const full = M.base + im.img;
-    body.append(el('a', { href: full, target: '_blank', rel: 'noopener', textContent: 'เปิดภาพขนาดเต็ม (หน้า ' + im.page + ')' }), el('img', { src: full, alt: 'ภาพเกณฑ์สอบสวนโรค ' + r.short + ' หน้า ' + im.page, loading: 'lazy' })); });
-  body.scrollTop = 0; $('dlg').showModal();
-}
-async function loadManifest() {
-  try {
-    const res = await fetch((C.manifestUrl || 'manifest.json') + '?t=' + Date.now()); if (!res.ok) throw new Error(res.status);
-    M = await res.json(); M.base = M.path;
-    M.records.forEach(r => { r._n = [...new Set(r.aliases.concat([r.short]).map(norm).filter(Boolean))]; });
-    $('ver').textContent = 'ฉบับที่ใช้: ' + M.label + ' · ' + M.records.length + ' รายการ';
-    const demo = M.records.find(r => /หัด \(Measles\)/.test(r.short + r.title));
-    if (demo) { $('demoTitle').textContent = '🔴 ' + demo.title; $('demoSub').textContent = '📋 เกณฑ์สอบสวนโรค ฉบับ ' + M.label + ' · หน้า ' + demo.pages[0]; const i = $('demoImg'); i.src = M.base + demo.images[0].pre; i.hidden = false; }
-    renderCriteria();
-  } catch (e) { $('meta').textContent = 'โหลดรายการไม่สำเร็จ ลองรีเฟรชหน้านี้'; $('ver').textContent = ''; }
-}
-$('q').addEventListener('input', () => M && renderCriteria());
-$('dclose').addEventListener('click', () => $('dlg').close());
-$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
-loadPublic(); loadManifest();
-</script>
+<script src="config.js"></script>
+<script src="main.js"></script>
 </body>
 </html>

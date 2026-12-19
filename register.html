@@ -1,91 +1,70 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-theme="dark" data-accent="emerald">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ลงทะเบียนใช้บอทเกณฑ์สอบสวนโรค</title>
-<link rel="icon" href="data:,">
+<meta name="theme-color" content="#03100b">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="app.css">
-<script src="config.js"></script>
+<script src="app.js"></script>
 </head>
 <body>
-<nav class="nav"><div class="wrap">
-  <a class="brand" href="./"><span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h4l2-6 4 12 2-6h4"/></svg></span><span id="brandName">บอทเกณฑ์สอบสวนโรค</span></a>
-  <a class="lnk" href="./">กลับหน้าหลัก</a>
-</div></nav>
+<div class="aurora" aria-hidden="true"><i></i><i></i></div>
+<div class="regwrap">
+  <div class="regtop"><a data-logo href="./" aria-label="กลับหน้าหลัก"></a><b class="brandName">บอทเกณฑ์สอบสวนโรค</b>
+    <button class="iconbtn" data-theme-btn aria-label="เปลี่ยนธีม"><i data-i="palette"></i></button></div>
 
-<main class="wrap" style="padding-top:44px;padding-bottom:40px">
-  <div class="sec-h" style="max-width:640px;margin:0 auto 24px"><h2>ลงทะเบียนใช้งานกลุ่ม LINE</h2><p>กรอกข้อมูลหน่วยงานของกลุ่มนี้ ผู้ดูแลจะตรวจสอบและเปิดใช้ให้</p></div>
-
-  <div class="form card" id="noG" hidden>
-    <h3 style="margin-bottom:8px">เปิดหน้านี้จากการ์ดของบอทในกลุ่ม</h3>
-    <p style="color:var(--muted);margin:0 0 12px">ลิงก์ลงทะเบียนผูกกับกลุ่ม LINE ที่เชิญบอทเข้าไป จึงต้องกดปุ่มจากข้อความของบอทในกลุ่มนั้น</p>
-    <ol style="margin:0 0 12px;padding-left:20px;color:var(--muted)"><li>เชิญบอทเข้ากลุ่ม LINE ของทีม บอทจะส่งการ์ดลงทะเบียนให้ทันที</li><li>ถ้าไม่เห็นการ์ด พิมพ์ <code>/ขอใช้</code> ในกลุ่ม</li><li>กดปุ่ม "ลงทะเบียนเลย" ในการ์ด</li></ol>
-    <a class="btn" href="./">กลับหน้าหลัก</a>
+  <div class="wiz glass" id="noG" hidden>
+    <h2 style="font-size:24px">เปิดหน้านี้จากการ์ดของบอทในกลุ่ม</h2>
+    <p style="color:var(--mu);margin:10px 0 14px">ลิงก์ลงทะเบียนผูกกับกลุ่ม LINE ที่เชิญบอทเข้าไป จึงต้องกดปุ่มจากข้อความของบอทในกลุ่มนั้น</p>
+    <ol style="margin:0 0 18px;padding-left:22px;color:var(--mu)"><li>เชิญบอทเข้ากลุ่ม LINE ของทีม บอทจะส่งการ์ดลงทะเบียนให้ทันที</li><li>ถ้าไม่เห็นการ์ด พิมพ์ <code>/ขอใช้</code> ในกลุ่ม</li><li>กดปุ่ม “ลงทะเบียนเลย” ในการ์ด</li></ol>
+    <a class="btn primary" href="./">กลับหน้าหลัก</a>
   </div>
 
-  <form class="form card" id="form" hidden novalidate>
+  <form class="wiz glass" id="form" hidden novalidate>
+    <h2 style="font-size:26px">ลงทะเบียนใช้งานกลุ่ม LINE</h2>
+    <p style="color:var(--mu);margin-top:4px" id="stepName">ขั้นที่ 1 จาก 3 · หน่วยงาน</p>
+    <div class="prog" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
     <div class="hp" aria-hidden="true"><label>website <input name="website" tabindex="-1" autocomplete="off"></label></div>
-    <div class="f"><label for="type">ประเภทหน่วยงาน</label>
-      <select id="type" name="type" required><option value="">เลือกประเภท</option><option>โรงพยาบาล</option><option>สำนักงานสาธารณสุขอำเภอ</option><option>สำนักงานสาธารณสุขจังหวัด</option><option>รพ.สต.</option><option>อื่นๆ</option></select></div>
-    <div class="f"><label for="org">ชื่อหน่วยงาน</label><input id="org" name="org" type="text" required maxlength="120" placeholder="เช่น โรงพยาบาลตัวอย่าง" autocomplete="organization"></div>
-    <div class="two">
-      <div class="f"><label for="province">จังหวัด</label><select id="province" name="province" required><option value="">เลือกจังหวัด</option></select></div>
-      <div class="f"><label for="district">อำเภอ <span style="font-weight:400;color:var(--muted)">(ถ้ามี)</span></label><input id="district" name="district" type="text" maxlength="60"></div>
+
+    <div class="step-pane" data-s="0">
+      <div class="f"><label for="type">ประเภทหน่วยงาน</label><select id="type" name="type"><option value="">เลือกประเภท</option><option>โรงพยาบาล</option><option>สำนักงานสาธารณสุขอำเภอ</option><option>สำนักงานสาธารณสุขจังหวัด</option><option>รพ.สต.</option><option>อื่นๆ</option></select><div class="er" hidden></div></div>
+      <div class="f"><label for="org">ชื่อหน่วยงาน</label><input id="org" name="org" type="text" maxlength="120" placeholder="เช่น โรงพยาบาลตัวอย่าง" autocomplete="organization"><div class="er" hidden></div></div>
+      <div class="row2">
+        <div class="f"><label for="province">จังหวัด</label><select id="province" name="province"><option value="">เลือกจังหวัด</option></select><div class="er" hidden></div></div>
+        <div class="f"><label for="district">อำเภอ <span style="font-weight:400;color:var(--mu)">(ถ้ามี)</span></label><input id="district" name="district" type="text" maxlength="60"></div>
+      </div>
     </div>
-    <div class="two">
-      <div class="f"><label for="name">ชื่อผู้ติดต่อ</label><input id="name" name="name" type="text" required maxlength="80" autocomplete="name"></div>
-      <div class="f"><label for="position">ตำแหน่ง</label><input id="position" name="position" type="text" maxlength="80"></div>
+
+    <div class="step-pane" data-s="1" hidden>
+      <div class="row2">
+        <div class="f"><label for="name">ชื่อผู้ติดต่อ</label><input id="name" name="name" type="text" maxlength="80" autocomplete="name"><div class="er" hidden></div></div>
+        <div class="f"><label for="position">ตำแหน่ง</label><input id="position" name="position" type="text" maxlength="80"></div>
+      </div>
+      <div class="f"><label for="contact">เบอร์โทร หรือ LINE ID</label><input id="contact" name="contact" type="text" maxlength="60" autocomplete="tel"><div class="h">ใช้เพื่อประสานงานเมื่อมีปัญหาเท่านั้น ไม่แสดงในหน้าเว็บ</div><div class="er" hidden></div></div>
+      <div class="f"><label for="size">จำนวนสมาชิกในกลุ่มโดยประมาณ <span style="font-weight:400;color:var(--mu)">(ถ้าทราบ)</span></label><input id="size" name="size" type="number" inputmode="numeric" min="1" max="500"></div>
     </div>
-    <div class="f"><label for="contact">เบอร์โทร หรือ LINE ID</label><input id="contact" name="contact" type="text" required maxlength="60" autocomplete="tel"><div class="h">ใช้เพื่อประสานงานเมื่อมีปัญหาเท่านั้น ไม่แสดงในหน้าเว็บ</div></div>
-    <div class="f"><label for="size">จำนวนสมาชิกในกลุ่มโดยประมาณ <span style="font-weight:400;color:var(--muted)">(ถ้าทราบ)</span></label><input id="size" name="size" type="number" inputmode="numeric" min="1" max="500"></div>
-    <div class="f"><label class="chk"><input type="checkbox" id="consent" name="consent"><span>ยินยอมให้แสดงชื่อหน่วยงาน ประเภท จังหวัด และสถานะ ในรายชื่อสาธารณะ และเก็บข้อมูลติดต่อไว้เพื่อการประสานงาน</span></label></div>
-    <button class="btn primary" id="submit" type="submit" style="width:100%">ส่งใบสมัคร</button>
-    <div class="msg" id="msg" role="status" aria-live="polite" hidden></div>
+
+    <div class="step-pane" data-s="2" hidden>
+      <div class="sum" id="sum"></div>
+      <label class="chk"><input type="checkbox" id="consent" name="consent"><span>ยินยอมให้แสดงชื่อหน่วยงาน ประเภท จังหวัด และสถานะ ในรายชื่อสาธารณะ และเก็บข้อมูลติดต่อไว้เพื่อการประสานงาน</span></label>
+      <div class="er" id="consentEr" hidden style="margin-top:8px"></div>
+    </div>
+
+    <div class="msg err" id="msg" role="alert" hidden></div>
+    <div class="wact"><button class="btn" type="button" id="back" hidden>ย้อนกลับ</button><button class="btn primary" type="submit" id="next">ถัดไป<i data-i="arrow"></i></button></div>
   </form>
 
-  <div class="form card" id="done" hidden>
-    <h3 style="margin-bottom:8px">ส่งใบสมัครเรียบร้อย</h3>
-    <p style="color:var(--muted);margin:0 0 16px" id="doneTxt">ผู้ดูแลจะตรวจสอบและเปิดใช้งานให้ เมื่อเปิดแล้วกลับไปที่กลุ่ม LINE แล้วพิมพ์ <code>/หัด</code> เพื่อทดลองได้เลย</p>
-    <a class="btn" href="./#orgs">ดูสถานะในรายชื่อหน่วยงาน</a>
+  <div class="wiz glass done" id="done" hidden>
+    <div class="ok"><i data-i="check"></i></div>
+    <h2 style="font-size:26px">ส่งใบสมัครเรียบร้อย</h2>
+    <p style="color:var(--mu);margin:10px 0 20px">ผู้ดูแลจะตรวจสอบและเปิดใช้งานให้ เมื่อเปิดแล้วกลับไปที่กลุ่ม LINE แล้วพิมพ์ <code>/หัด</code> เพื่อทดลองได้เลย</p>
+    <a class="btn primary" href="./#/orgs">ดูสถานะในรายชื่อหน่วยงาน</a>
   </div>
-</main>
-
-<footer><div class="wrap">ข้อมูลที่กรอกใช้เพื่อการอนุมัติและประสานงานกลุ่มนี้เท่านั้น</div></footer>
-
-<script>
-const C = window.CONFIG || {};
-const $ = id => document.getElementById(id);
-const PROVINCES = ['กรุงเทพมหานคร','กระบี่','กาญจนบุรี','กาฬสินธุ์','กำแพงเพชร','ขอนแก่น','จันทบุรี','ฉะเชิงเทรา','ชลบุรี','ชัยนาท','ชัยภูมิ','ชุมพร','เชียงราย','เชียงใหม่','ตรัง','ตราด','ตาก','นครนายก','นครปฐม','นครพนม','นครราชสีมา','นครศรีธรรมราช','นครสวรรค์','นนทบุรี','นราธิวาส','น่าน','บึงกาฬ','บุรีรัมย์','ปทุมธานี','ประจวบคีรีขันธ์','ปราจีนบุรี','ปัตตานี','พระนครศรีอยุธยา','พะเยา','พังงา','พัทลุง','พิจิตร','พิษณุโลก','เพชรบุรี','เพชรบูรณ์','แพร่','ภูเก็ต','มหาสารคาม','มุกดาหาร','แม่ฮ่องสอน','ยโสธร','ยะลา','ร้อยเอ็ด','ระนอง','ระยอง','ราชบุรี','ลพบุรี','ลำปาง','ลำพูน','เลย','ศรีสะเกษ','สกลนคร','สงขลา','สตูล','สมุทรปราการ','สมุทรสงคราม','สมุทรสาคร','สระแก้ว','สระบุรี','สิงห์บุรี','สุโขทัย','สุพรรณบุรี','สุราษฎร์ธานี','สุรินทร์','หนองคาย','หนองบัวลำภู','อ่างทอง','อำนาจเจริญ','อุดรธานี','อุตรดิตถ์','อุทัยธานี','อุบลราชธานี'];
-$('brandName').textContent = C.botName || 'บอทเกณฑ์สอบสวนโรค';
-const sel = $('province'); PROVINCES.forEach(p => { const o = document.createElement('option'); o.textContent = p; sel.append(o); });
-
-const g = new URLSearchParams(location.search).get('g') || '';
-if (!g) $('noG').hidden = false; else $('form').hidden = false;
-
-function show(msg, ok) { const m = $('msg'); m.textContent = msg; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.hidden = false; }
-
-$('form').addEventListener('submit', async ev => {
-  ev.preventDefault();
-  const f = ev.target, v = n => f.elements[n].value.trim();
-  if (!v('type')) return show('กรุณาเลือกประเภทหน่วยงาน'), f.elements.type.focus();
-  if (v('org').length < 3) return show('กรุณากรอกชื่อหน่วยงาน'), f.elements.org.focus();
-  if (!v('province')) return show('กรุณาเลือกจังหวัด'), f.elements.province.focus();
-  if (v('name').length < 2) return show('กรุณากรอกชื่อผู้ติดต่อ'), f.elements.name.focus();
-  if (v('contact').length < 5) return show('กรุณากรอกเบอร์โทรหรือ LINE ID'), f.elements.contact.focus();
-  if (!f.elements.consent.checked) return show('กรุณาติ๊กยินยอมก่อนส่ง'), f.elements.consent.focus();
-  if (!C.apiUrl) return show('ยังไม่ได้ตั้งค่าระบบ กรุณาติดต่อผู้ดูแล');
-  const btn = $('submit'); btn.disabled = true; btn.textContent = 'กำลังส่ง…'; $('msg').hidden = true;
-  try {
-    const body = { action: 'register', g, type: v('type'), org: v('org'), province: v('province'), district: v('district'), name: v('name'),
-      position: v('position'), contact: v('contact'), size: v('size'), consent: true, website: v('website') };
-    const r = await fetch(C.apiUrl, { method: 'POST', body: JSON.stringify(body) });
-    const d = await r.json();
-    if (d.ok) { $('form').hidden = true; $('done').hidden = false; scrollTo(0, 0); }
-    else show(d.message || 'ส่งไม่สำเร็จ ลองใหม่อีกครั้ง');
-  } catch (e) { show('ส่งไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง'); }
-  btn.disabled = false; btn.textContent = 'ส่งใบสมัคร';
-});
-</script>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="reg.js"></script>
 </body>
 </html>
