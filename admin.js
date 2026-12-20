@@ -26,15 +26,17 @@
   /* ---------- ล็อกอิน ---------- */
   function showLogin(msg) {
     $('app').hidden = true; $('loginForm').hidden = false; showMsg('loginMsg', msg);
-    setTimeout(function () { $('pw').focus(); }, 50);
+    try { if (!$('em').value) $('em').value = localStorage.getItem('cdc_admin_email') || ''; } catch (e) {}
+    setTimeout(function () { ($('em').value ? $('pw') : $('em')).focus(); }, 50);
   }
   function logout(msg) { setToken(''); showLogin(msg || ''); }
   $('loginForm').addEventListener('submit', function (ev) {
     ev.preventDefault();
-    var pw = $('pw').value, btn = $('loginBtn');
-    if (!pw) return;
+    var pw = $('pw').value, em = $('em').value.trim(), btn = $('loginBtn');
+    if (!pw || !em) return;
+    try { localStorage.setItem('cdc_admin_email', em); } catch (e) {}
     btn.disabled = true; btn.textContent = 'กำลังตรวจสอบ…'; showMsg('loginMsg', '');
-    api({ op: 'login', password: pw }).then(function (d) {
+    api({ op: 'login', email: em, password: pw }).then(function (d) {
       if (!d.ok) { showMsg('loginMsg', d.message || 'เข้าสู่ระบบไม่สำเร็จ'); return; }
       $('pw').value = ''; setToken(d.token); start();
     }).catch(function (e) { if (e.message !== 'auth') showMsg('loginMsg', 'เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'); })

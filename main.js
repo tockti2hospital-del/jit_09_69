@@ -1,5 +1,5 @@
 /* เลขเวอร์ชันเว็บแอป: เปลี่ยนทุกครั้งที่ออกเวอร์ชันใหม่ */
-window.APP_VERSION = '2.2.1';
+window.APP_VERSION = '2.2.2';
 window.APP_BUILD = '2026-12-20';
 (function () {
   var C = window.CONFIG || {};

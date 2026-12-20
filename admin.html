@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CDC Admin">
-<link rel="stylesheet" href="app.css?v=2.2.1">
+<link rel="stylesheet" href="app.css?v=2.2.2">
 <style>
 .adm{max-width:860px;margin:0 auto}
 .adm h1{font-size:22px;margin:0}.adm .sub{color:var(--mu);font-size:14px}
@@ -54,7 +54,7 @@
 @media(max-width:520px){#edit .grid{grid-template-columns:1fr}}
 .soon{opacity:.55}
 </style>
-<script src="app.js?v=2.2.1"></script>
+<script src="app.js?v=2.2.2"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i></div>
@@ -67,7 +67,8 @@
   <form class="glass login" id="loginForm" hidden autocomplete="on">
     <h1>เข้าสู่ระบบหลังบ้าน</h1>
     <p class="sub">สำหรับผู้ดูแลระบบเท่านั้น</p>
-    <input type="text" name="username" value="admin" autocomplete="username" hidden>
+    <label for="em">อีเมลผู้ดูแล</label>
+    <input type="email" id="em" name="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required>
     <label for="pw">รหัสผ่าน</label>
     <input type="password" id="pw" autocomplete="current-password" required>
     <button class="btn primary" type="submit" id="loginBtn">เข้าสู่ระบบ</button>
@@ -120,7 +121,7 @@
 </dialog>
 
 <div class="toast" id="toast" role="status"></div>
-<script src="config.js?v=2.2.1"></script>
-<script src="admin.js?v=2.2.1"></script>
+<script src="config.js?v=2.2.2"></script>
+<script src="admin.js?v=2.2.2"></script>
 </body>
 </html>
