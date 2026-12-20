@@ -7,8 +7,13 @@
 <meta name="referrer" content="no-referrer">
 <title>หลังบ้าน · CDC@Criteria</title>
 <meta name="theme-color" content="#03100b">
-<link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="app.css?v=2.2.0">
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="admin.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CDC Admin">
+<link rel="stylesheet" href="app.css?v=2.2.1">
 <style>
 .adm{max-width:860px;margin:0 auto}
 .adm h1{font-size:22px;margin:0}.adm .sub{color:var(--mu);font-size:14px}
@@ -49,12 +54,12 @@
 @media(max-width:520px){#edit .grid{grid-template-columns:1fr}}
 .soon{opacity:.55}
 </style>
-<script src="app.js?v=2.2.0"></script>
+<script src="app.js?v=2.2.1"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i></div>
 <div class="regwrap">
-  <div class="regtop"><a data-logo href="./" aria-label="กลับหน้าหลัก"></a><b class="brandName">CDC@Criteria</b>
+  <div class="regtop admbar"><a data-logo href="./" aria-label="กลับหน้าหลัก"></a><b class="brandName">CDC@Criteria</b>
     <span class="sub" style="margin-right:auto">· หลังบ้าน</span>
     <button class="iconbtn" data-theme-btn aria-label="เปลี่ยนธีม"><i data-i="palette"></i></button></div>
 
@@ -75,6 +80,7 @@
       <div><h1>ระบบหลังบ้าน</h1><div class="sub" id="lastLoad"></div></div>
       <span class="sp"></span>
       <button class="btn sm" id="reloadBtn" type="button">โหลดใหม่</button>
+      <button class="btn sm" id="badgeBtn" type="button" hidden>เปิดตัวเลขบนไอคอน</button>
       <button class="btn sm" id="logoutBtn" type="button">ออกจากระบบ</button>
     </div>
     <div class="tabs" role="tablist">
@@ -114,7 +120,7 @@
 </dialog>
 
 <div class="toast" id="toast" role="status"></div>
-<script src="config.js?v=2.2.0"></script>
-<script src="admin.js?v=2.2.0"></script>
+<script src="config.js?v=2.2.1"></script>
+<script src="admin.js?v=2.2.1"></script>
 </body>
 </html>

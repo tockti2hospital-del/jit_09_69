@@ -52,7 +52,7 @@
       if (!d.ok) { $('list').replaceChildren(el('li', { className: 'empty2', textContent: d.message || 'โหลดไม่สำเร็จ' })); return; }
       ITEMS = d.items || []; META = d;
       $('lastLoad').textContent = 'โหลดล่าสุด ' + d.at + ' · โค้ดบอท v' + (d.version || '?');
-      render();
+      render(); setBadge();
     }).catch(function (e) {
       if (e.message !== 'auth') $('list').replaceChildren(el('li', { className: 'empty2', textContent: 'เชื่อมต่อไม่ได้ ลองกด “โหลดใหม่”' }));
     });
@@ -178,6 +178,27 @@
       if (ok) { $('edit').close(); toast('บันทึกแล้ว'); } else showMsg('editMsg', 'บันทึกไม่สำเร็จ ดูข้อความแจ้งเตือนแล้วลองใหม่');
     });
   });
+
+  /* ---------- ตัวเลขบนไอคอนแอป (จำนวนที่รอตรวจสอบ) ----------
+   * iPhone: ต้องเพิ่มหน้านี้ลงหน้าจอโฮม แล้วกด "เปิดตัวเลขบนไอคอน" (อนุญาตการแจ้งเตือน) ครั้งเดียว
+   * ตัวเลขอัปเดตทุกครั้งที่เปิดหรือโหลดหน้านี้ใหม่ */
+  function pendingCount() { return ITEMS.filter(function (it) { return (it.status || ST.p) === ST.p; }).length; }
+  function setBadge() {
+    var n = pendingCount();
+    document.title = (n ? '(' + n + ') ' : '') + 'หลังบ้าน · CDC@Criteria';
+    if (!('setAppBadge' in navigator)) return;
+    var needPerm = window.Notification && Notification.permission !== 'granted';
+    $('badgeBtn').hidden = !needPerm;
+    try { (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function () {}); } catch (e) {}
+  }
+  $('badgeBtn').addEventListener('click', function () {
+    if (!window.Notification) { toast('อุปกรณ์นี้ไม่รองรับ'); return; }
+    Notification.requestPermission().then(function (p) {
+      if (p === 'granted') { toast('เปิดตัวเลขบนไอคอนแล้ว'); setBadge(); }
+      else toast('ยังไม่ได้อนุญาต เปิดได้ที่ การตั้งค่า > การแจ้งเตือน');
+    });
+  });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && token && !$('app').hidden) load(); });
 
   if (!C.apiUrl) { showLogin('ยังไม่ได้ตั้ง apiUrl ใน config.js'); return; }
   if (token) start(); else showLogin('');
