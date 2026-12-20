@@ -1,0 +1,66 @@
+# อัปโหลด apps-script/Code.gs ขึ้น Google Apps Script แล้ว Deploy ทับ deployment เดิม (URL เดิม) อัตโนมัติ
+# ทำงานเมื่อมีการแก้ไฟล์ในโฟลเดอร์ apps-script/ บน main หรือกดรันเองที่แท็บ Actions
+# ต้องตั้ง Secrets ใน Settings > Secrets and variables > Actions:
+#   CLASPRC_JSON   เนื้อหาไฟล์ ~/.clasprc.json หลังรัน `clasp login` บนคอม
+#   SCRIPT_ID      Script ID (Apps Script > Project Settings)
+#   DEPLOYMENT_ID  Deployment ID ของ Web app ตัวที่ใช้อยู่ (Deploy > Manage deployments)
+name: Deploy Apps Script
+on:
+  push:
+    branches: [main]
+    paths: ['apps-script/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-apps-script
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: ตรวจว่าตั้ง Secrets ครบ
+        id: chk
+        env:
+          A: ${{ secrets.CLASPRC_JSON }}
+          B: ${{ secrets.SCRIPT_ID }}
+          C: ${{ secrets.DEPLOYMENT_ID }}
+        run: |
+          if [ -z "$A" ] || [ -z "$B" ] || [ -z "$C" ]; then
+            echo "::notice::ยังตั้ง Secrets ไม่ครบ (CLASPRC_JSON, SCRIPT_ID, DEPLOYMENT_ID) ข้ามการ Deploy"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.chk.outputs.ok == 'true'
+        with:
+          node-version: 20
+      - name: ติดตั้ง clasp
+        if: steps.chk.outputs.ok == 'true'
+        run: npm install -g @google/clasp@2.4.2
+      - name: ดึงโปรเจกต์เดิม แล้ววาง Code.gs ใหม่ทับ (คงไฟล์อื่นและ appsscript.json เดิมไว้)
+        if: steps.chk.outputs.ok == 'true'
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+        run: |
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          mkdir -p "$RUNNER_TEMP/gas" && cd "$RUNNER_TEMP/gas"
+          printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
+          clasp pull
+          ls -la
+          cp "$GITHUB_WORKSPACE/apps-script/Code.gs" ./Code.js
+          [ -f Code.gs ] && cp "$GITHUB_WORKSPACE/apps-script/Code.gs" ./Code.gs && rm -f Code.js || true
+          clasp push --force
+      - name: Deploy ทับ deployment เดิม (URL ไม่เปลี่ยน)
+        if: steps.chk.outputs.ok == 'true'
+        env:
+          DEPLOYMENT_ID: ${{ secrets.DEPLOYMENT_ID }}
+        run: |
+          cd "$RUNNER_TEMP/gas"
+          clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "auto ${GITHUB_SHA::7}"
+          rm -f "$HOME/.clasprc.json"
