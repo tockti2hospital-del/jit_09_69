@@ -8,7 +8,7 @@ name: Deploy Apps Script
 on:
   push:
     branches: [main]
-    paths: ['apps-script/**']
+    paths: ['apps-script/**', '.github/workflows/deploy-apps-script.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,8 +53,17 @@ jobs:
           printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json
           clasp pull
           ls -la
-          cp "$GITHUB_WORKSPACE/apps-script/Code.gs" ./Code.js
-          [ -f Code.gs ] && cp "$GITHUB_WORKSPACE/apps-script/Code.gs" ./Code.gs && rm -f Code.js || true
+          # หาไฟล์หลักเดิมที่มี doPost (ชื่ออาจเป็น "รหัส" หรือ "Code") แล้ววางโค้ดใหม่ทับไฟล์นั้น
+          # ลบไฟล์อื่นที่มี doPost ซ้ำ (กันฟังก์ชันชนกัน)
+          mapfile -t MAINS < <(grep -l "function doPost" -- *.js 2>/dev/null || true)
+          echo "ไฟล์ที่มี doPost: ${MAINS[*]:-ไม่มี}"
+          TARGET=""
+          for f in "${MAINS[@]}"; do if [ "$f" != "Code.js" ]; then TARGET="$f"; break; fi; done
+          if [ -z "$TARGET" ]; then TARGET="Code.js"; fi
+          for f in "${MAINS[@]}"; do if [ "$f" != "$TARGET" ]; then echo "ลบไฟล์ซ้ำ: $f"; rm -f -- "$f"; fi; done
+          cp "$GITHUB_WORKSPACE/apps-script/Code.gs" "./$TARGET"
+          echo "วางโค้ดใหม่ที่: $TARGET"
+          ls -la
           clasp push --force
       - name: Deploy ทับ deployment เดิม (URL ไม่เปลี่ยน)
         if: steps.chk.outputs.ok == 'true'
