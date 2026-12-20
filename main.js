@@ -1,5 +1,5 @@
 /* เลขเวอร์ชันเว็บแอป: เปลี่ยนทุกครั้งที่ออกเวอร์ชันใหม่ */
-window.APP_VERSION = '2.1.3';
+window.APP_VERSION = '2.2.0';
 window.APP_BUILD = '2026-12-20';
 (function () {
   var C = window.CONFIG || {};
@@ -16,6 +16,11 @@ window.APP_BUILD = '2026-12-20';
   if (!C.addFriendUrl) $('noLink').hidden = false;
   if (C.qrImage) { $('qrImg').src = C.qrImage; $('qrBox').hidden = false; }
   if (C.contact) $('contactLine').textContent = C.contact;
+  if (C.contact) {
+    $('devLine').textContent = C.contact;
+    var tel = (String(C.contact).match(/0\d[\d\- ]{7,11}\d/) || [])[0];
+    if (tel) { $('devTel').href = 'tel:' + tel.replace(/[^\d]/g, ''); $('devTel').hidden = false; }
+  }
   document.querySelectorAll('[data-appver]').forEach(function (e) { e.textContent = 'v' + window.APP_VERSION; e.title = 'เว็บแอปเวอร์ชัน ' + window.APP_VERSION + ' (' + window.APP_BUILD + ')'; });
   document.querySelectorAll('[data-appver-long]').forEach(function (e) { e.textContent = 'เว็บแอปเวอร์ชัน ' + window.APP_VERSION + ' · ' + window.APP_BUILD; });
 
@@ -157,22 +162,21 @@ window.APP_BUILD = '2026-12-20';
   }
   function verOf(r) { return r.ver_label || M.label; }
   function row(r, n) {
-    var name = el('span', { className: 'dl-n', textContent: r.short });
-    var tags = el('span', { className: 'dl-tags' });
-    tags.append(el('span', { className: 'tag ver', textContent: 'ฉบับ ' + verOf(r) }));
     var u = updOf(r);
-    if (u) tags.append(el('span', { className: 'tag new', textContent: 'อัปเดต ' + u.d }));
-    if (r.status === 'cancelled') tags.append(el('span', { className: 'tag off', textContent: 'ยกเลิก' }));
-    var sub = el('small', { textContent: 'หน้า ' + Array.from(new Set(r.pages)).join(', ') + (r.images.length > 1 ? ' · ' + r.images.length + ' ภาพ' : '') + ' · ' + (r.category || 'อื่นๆ') });
-    var b = el('button', { className: 'dl-row', type: 'button' },
+    var sub = el('small', { className: 'dl-s' });
+    sub.append('ฉบับ ' + verOf(r) + ' · หน้า ' + Array.from(new Set(r.pages)).join(', ') + (r.images.length > 1 ? ' · ' + r.images.length + ' ภาพ' : ''));
+    if (u) sub.append(el('span', { className: 'tag new', textContent: 'อัปเดต ' + u.d }));
+    if (r.status === 'cancelled') sub.append(el('span', { className: 'tag off', textContent: 'ยกเลิก' }));
+    var b = el('button', { className: 'dl-row', type: 'button', title: r.title || r.short },
       el('span', { className: 'dl-no', textContent: String(n) }),
-      el('span', { className: 'dl-tx' }, name, sub, tags),
+      el('span', { className: 'dl-tx' }, el('span', { className: 'dl-n', textContent: r.short }), sub),
       el('span', { className: 'dl-go' }));
     b.lastChild.innerHTML = icon('right');
     b.setAttribute('aria-label', r.short + ' ฉบับ ' + verOf(r) + (u ? ' อัปเดต ' + u.d : '') + ' แตะเพื่อดูภาพเกณฑ์');
     b.addEventListener('click', function () { openDlg(r); });
     return el('li', {}, b);
   }
+
   function renderCriteria() {
     var q = $('q').value.trim(), found = search(q).filter(function (r) { return cat === 'all' || (r.category || 'อื่นๆ') === cat; }), box = $('results'); box.replaceChildren();
     $('meta').textContent = q || cat !== 'all' ? (found.length ? 'พบ ' + found.length + ' รายการ' : '') : 'ทั้งหมด ' + M.records.length + ' รายการ · ฉบับ ' + M.label + ' · แตะชื่อโรคเพื่อดูภาพเกณฑ์';
@@ -215,9 +219,9 @@ window.APP_BUILD = '2026-12-20';
   /* ---------- หน้าอัปเดต ---------- */
   function renderVerCard() {
     if (!M) return;
-    $('upVer').textContent = 'เกณฑ์สอบสวนโรค ฉบับ ' + M.label;
-    $('upEff').textContent = M.effective ? 'มีผลตั้งแต่ ' + M.effective : '';
-    $('upCount').textContent = 'รวม ' + M.records.length + ' รายการ · ' + Array.from(new Set(M.records.map(function(r){return r.category||'อื่นๆ';}))).length + ' หมวดหมู่';
+    $('upVer').textContent = 'เกณฑ์ฉบับ ' + M.label;
+    $('upEff').textContent = M.effective ? 'มีผล ' + M.effective : '';
+    $('upCount').textContent = M.records.length + ' รายการ · ' + Array.from(new Set(M.records.map(function(r){return r.category||'อื่นๆ';}))).length + ' หมวดหมู่';
   }
   function renderUpdates(list) {
     var body = $('upBody'); body.replaceChildren();

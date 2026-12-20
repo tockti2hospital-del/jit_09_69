@@ -244,3 +244,65 @@ html[data-theme=light] .iconbtn .ic{color:var(--c-purple)}
 .dl-go{flex:none;width:18px;height:18px;color:var(--mu)}.dl-go svg{width:100%;height:100%;fill:currentColor}
 .appver{font-size:11px;color:var(--mu);letter-spacing:.02em}
 @media(max-width:480px){.dl-row{gap:10px;padding:11px 8px}.dl-no{width:30px;height:30px;font-size:12px}}
+
+/* ================= v2.2.0 ปรับหน้าตาตามคำขอ (20 ธ.ค. 2569) ================= */
+/* โลโก้ = รูปโปรไฟล์บอท (วงกลม) */
+.logo,.phone .bar .logo,.top .logo,.regtop .logo{border-radius:50%!important;overflow:hidden;background:#0e1412}
+
+/* แถบหัวข้อแบบมีสี (ไม่ใส) ใช้กับหน้าช่วยเหลือ/อัปเดต */
+.sec .sec-t{margin:0;padding:9px 14px;font-size:14.5px;color:#fff;background:linear-gradient(90deg,#05a648,#0d9488);letter-spacing:.01em}
+.sec .sec-t .ic{width:17px;height:17px;fill:#fff}
+.sec details{padding:0 14px}.sec summary{padding:10px 0;font-size:15px}
+.sec .cmd{padding:9px 14px}.sec .cmd span{font-size:13.5px}
+.devc{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px}
+.devc p{flex:1;min-width:200px;margin:0;color:var(--mu);font-size:14.5px;line-height:1.55}
+#p-help .two{gap:12px}#p-help .inner{gap:14px}
+
+/* หน้า 2 หน่วยงาน: ยอดรวมใหญ่ 1 การ์ด + เปิดใช้/รอตรวจ คู่กัน + ประเภทหน่วยงานการ์ดเล็ก */
+#p-orgs .g3{grid-template-columns:1fr 1fr!important;gap:10px}
+#p-orgs .g3 .stat:first-child{grid-column:1/-1;padding:16px 20px}
+#p-orgs .g3 .stat:first-child .n{font-size:46px!important}
+#p-orgs .g3 .stat:first-child .ico{display:grid!important}
+#p-orgs .g3 .stat:not(:first-child){padding:10px 14px!important}
+#p-orgs .g3 .stat:not(:first-child) .n{font-size:24px!important}
+#p-orgs .g3 .stat:not(:first-child) .l{font-size:13px;margin-top:0}
+#p-orgs .g3 .stat:not(:first-child) .ico{display:none!important}
+#typeCards{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#typeCards .stat{padding:8px 10px!important;border-radius:14px}
+#typeCards .stat .ico{display:none}
+#typeCards .stat .n{font-size:18px!important;line-height:1.2}
+#typeCards .stat .l{font-size:12.5px;margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#typeCards .stat small{font-size:11.5px}
+@media(max-width:600px){#typeCards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* หน้า 3 รายชื่อโรค: แถวเตี้ย 2 บรรทัด ชื่อบรรทัดเดียว */
+.dl-row{min-height:0;padding:8px 10px;gap:10px}
+.dl-no{width:26px;height:26px;border-radius:8px;font-size:11.5px}
+.dl-tx{gap:1px}
+.dl-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45;font-size:15px}
+.dl-s{display:flex;align-items:center;gap:6px;color:var(--mu);font-size:12.5px;white-space:nowrap;overflow:hidden}
+.dl-s .tag{font-size:11px;padding:2px 7px}
+.dl-go{width:14px;height:14px}
+@media(max-width:480px){.dl-row{padding:7px 6px}.dl-no{width:24px;height:24px}}
+
+/* หน้า 4 เริ่มใช้: ป้ายขั้นตอน + ภาพตัวอย่าง */
+.step{padding:16px 16px 12px;display:flex;flex-direction:column}
+.step .slbl{align-self:flex-start;font-size:13.5px;font-weight:700;color:#fff;background:linear-gradient(90deg,#05a648,#0d9488);padding:4px 12px;border-radius:999px;margin-bottom:8px}
+.step b{font-size:17px;margin-bottom:2px}.step .sd{color:var(--mu);font-size:14px;line-height:1.5}
+.step .mock{display:block;width:100%;height:auto;margin-top:10px}
+.steps{gap:12px}
+
+/* หน้า 6 อัปเดต: แถบสีเตี้ยๆ */
+.vband{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:16px;color:#fff;background:linear-gradient(90deg,#05a648,#0d9488);box-shadow:0 6px 18px rgba(5,166,72,.22)}
+.vband .ic{width:22px;height:22px;fill:#fff;flex:none}
+.vband div{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-size:13.5px}
+.vband b{font-size:16px}.vband span{opacity:.92}
+#upBody details{padding:0 14px;border-left:4px solid #06C755}
+#upBody details+details{border-left-color:#0d9488}
+#upBody summary{padding:9px 0;font-size:14.5px}
+#upBody p{font-size:13.5px;margin:0 0 10px}
+#p-updates .inner{gap:12px}
+#p-orgs #typeCards .stat{padding:8px 10px!important;min-height:0}
+#p-orgs #typeCards .stat .n{font-size:18px!important}
+#p-orgs #typeCards .stat .l{display:inline;font-size:12.5px}
+#p-orgs #typeCards .stat small{display:block;font-size:11px;margin-top:0}
