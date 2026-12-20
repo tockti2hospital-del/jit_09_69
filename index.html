@@ -10,8 +10,34 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/ibm-plex-sans-thai-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=2.1.2">
-<script src="app.js?v=2.1.2"></script>
+<script>
+/* ตัวช่วยหาสาเหตุหน้าขาว: ถ้าสคริปต์พัง จะขึ้นแถบแดงบอกสาเหตุ และแสดงเนื้อหาให้ดูได้ */
+(function () {
+  var n = 0;
+  function show(m) {
+    if (n++ > 2) return;
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#b42318;color:#fff;padding:10px 12px;border-radius:10px;font:13px/1.5 system-ui,sans-serif;white-space:pre-wrap;word-break:break-word';
+    d.textContent = 'เกิดข้อผิดพลาด (แคปหน้าจอนี้ส่งผู้ดูแล)\n' + m;
+    (document.body || document.documentElement).appendChild(d);
+  }
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t !== window && (t.src || t.href)) { if (t.tagName === 'SCRIPT' || t.tagName === 'LINK') show('โหลดไฟล์ไม่ได้: ' + (t.src || t.href)); return; }
+    show((e.message || 'error') + ' @ ' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '') + ':' + (e.colno || ''));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) { var r = e.reason; show('promise: ' + (r && (r.message || r)) ); });
+  setTimeout(function () {
+    if (!document.querySelector('.page.on')) {
+      document.documentElement.classList.add('fallback');
+      show('หน้าเว็บไม่เริ่มทำงานภายใน 5 วินาที · ' + navigator.userAgent);
+    }
+  }, 5000);
+})();
+</script>
+<style>.fallback .rise,.fallback .bot{opacity:1!important;transform:none!important}</style>
+<link rel="stylesheet" href="app.css?v=2.1.3">
+<script src="app.js?v=2.1.3"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i></div>
@@ -172,7 +198,7 @@
   <div class="dhead"><h3 id="dtitle"></h3><button class="iconbtn" id="dclose" type="button" aria-label="ปิด"><i data-i="x"></i></button></div>
   <div class="dbody" id="dbody"></div>
 </dialog>
-<script src="config.js?v=2.1.2"></script>
-<script src="main.js?v=2.1.2"></script>
+<script src="config.js?v=2.1.3"></script>
+<script src="main.js?v=2.1.3"></script>
 </body>
 </html>
