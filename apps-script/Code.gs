@@ -10,6 +10,7 @@
  *   SHEET_ID        สร้างให้อัตโนมัติเมื่อรันฟังก์ชัน setup() (ทะเบียนกลุ่มอยู่ใน Google Sheet)
  *   REG_URL         (ไม่บังคับ) ลิงก์หน้าลงทะเบียนที่จะส่งเข้ากลุ่ม ถ้าไม่ตั้งจะใช้ฟอร์มพื้นฐานของ Apps Script
  *   ADMIN_EMAIL     (ไม่บังคับ) อีเมลรับแจ้งเตือนใบสมัครใหม่ ถ้าไม่ตั้งจะส่งถึงเจ้าของสคริปต์
+ *   ADMIN_LINE_ID   (ไม่บังคับ) userId ผู้รับแจ้งเตือนใบสมัครใน LINE ตั้งจากปุ่มในหลังบ้านได้
  *   ADMIN_PASSWORD  รหัสผ่านเข้าระบบหลังบ้าน (admin.html) ตั้งที่นี่เท่านั้น ห้ามเขียนในโค้ด
  *                   (ถ้าตั้ง ADMIN_EMAIL ไว้ ตอนล็อกอินต้องใส่อีเมลนี้ด้วย)
  *
@@ -17,6 +18,7 @@
  *
  * เมนูล่างจอในแชตส่วนตัว (ต่างกันตามสถานะ ลงทะเบียน/รอตรวจสอบ/พร้อมใช้): รัน setupRichMenu() 1 ครั้งใน editor
  *
+ * เวอร์ชัน 2.4.0 (28 ธ.ค. 2569): แจ้งเตือนใบสมัครใหม่เข้า LINE ของผู้ดูแล พร้อมปุ่มอนุมัติ (อีเมลยังส่งเหมือนเดิม)
  * เวอร์ชัน 2.3.0 (28 ธ.ค. 2569): แชตส่วนตัวแตะเมนูเลือกหมวด/โรคได้ (รายบุคคลต้องขอใช้และได้รับอนุมัติก่อน)
  * เวอร์ชัน 2.2.1 (20 ธ.ค. 2569): ล็อกอินหลังบ้านด้วยอีเมล + รหัสผ่าน
  * เวอร์ชัน 2.2.0 (19 ธ.ค. 2569): ระบบหลังบ้าน (จัดการหน่วยงาน) + แท็บ "อัปเดตรายโรค" + ชื่อ CDC@Criteria
@@ -25,7 +27,7 @@
 var MANIFEST_TTL_SEC = 300;
 var MAX_QUICK_REPLIES = 13;
 var BOT_NAME = 'CDC@Criteria';
-var CODE_VERSION = '2.3.0';
+var CODE_VERSION = '2.4.0';
 
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
 function out_(s) { return ContentService.createTextOutput(s); }
@@ -161,6 +163,7 @@ function register_(f) {
     notifyAdmin_(isNew, org, type, prov, name, tel, person);
   } finally { lock.releaseLock(); }
   if (person) setMenu_(gid, 'pending', true);
+  if (isNew) notifyLine_(gid, org, type, prov, name, person);  // เฉพาะใบสมัครครั้งแรก (ประหยัดโควตา push) แก้ไขใบสมัครแจ้งทางอีเมลอย่างเดียว
   return { ok: true, message: 'ส่งใบสมัครเรียบร้อย ผู้ดูแลจะตรวจสอบและเปิดใช้งานให้ครับ' };
 }
 /** ฟอร์ม HtmlService เรียกชื่อนี้ */
@@ -179,6 +182,84 @@ function notifyAdmin_(isNew, org, type, prov, name, tel, person) {
       (isNew ? 'มีใบสมัครใหม่' : 'มีการแก้ไขใบสมัคร') + '\n\nใช้งานแบบ: ' + (person ? 'แชตส่วนตัว (รายบุคคล)' : 'กลุ่ม LINE') + '\nหน่วยงาน: ' + org + '\nประเภท: ' + type + '\nจังหวัด: ' + prov +
       '\nผู้ติดต่อ: ' + name + ' (' + tel + ')\n\nอนุมัติได้ที่ระบบหลังบ้าน (admin.html) หรือเปลี่ยนคอลัมน์ "สถานะ" ในชีทเป็น "เปิดใช้"\n' + url);
   } catch (err) { console.error('ส่งอีเมลแจ้งเตือนไม่ได้: ' + err); }
+}
+
+/** ส่งข้อความหาผู้ใช้โดยตรง (push นับในโควตารายเดือนของ LINE) */
+function push_(to, messages) {
+  lineApi_('post', 'https://api.line.me/v2/bot/message/push', { contentType: 'application/json', payload: JSON.stringify({ to: to, messages: messages }) });
+}
+
+/** แจ้งใบสมัครใหม่เข้า LINE ของผู้ดูแล 1 ข้อความ ถ้าส่งไม่ได้ (เช่นโควตาหมด) ไม่กระทบการลงทะเบียน และยังมีอีเมล */
+function notifyLine_(gid, org, type, prov, name, person) {
+  try {
+    var to = prop_('ADMIN_LINE_ID').trim();
+    if (!to) return;
+    var kind = person ? '👤 รายบุคคล' : '👥 กลุ่ม LINE';
+    function line(k, v) {
+      return { type: 'box', layout: 'horizontal', spacing: 'md', contents: [{ type: 'text', text: k, size: 'sm', color: '#6B7A73', flex: 2 },
+        { type: 'text', text: v || '-', size: 'sm', color: '#14241C', wrap: true, flex: 5 }] };
+    }
+    push_(to, [{
+      type: 'flex',
+      altText: trunc_('🔔 ใบสมัครใหม่ (' + kind + ') ' + org, 390),
+      contents: {
+        type: 'bubble',
+        header: { type: 'box', layout: 'vertical', backgroundColor: '#FFF4D6', paddingAll: '14px',
+          contents: [{ type: 'text', text: '🔔 ใบสมัครใหม่', weight: 'bold', color: '#7A5300', size: 'lg' },
+            { type: 'text', text: kind, color: '#7A5300', size: 'sm' }] },
+        body: { type: 'box', layout: 'vertical', spacing: 'md',
+          contents: [{ type: 'text', text: org, weight: 'bold', wrap: true }, line('ประเภท', type), line('จังหวัด', prov), line('ผู้ติดต่อ', name)] },
+        // เปิดใน Safari/Chrome แทนเบราว์เซอร์ของ LINE เพื่อให้เครื่องเติมรหัสผ่านให้ได้ ส่วน #a= คือใบสมัครที่จะเลื่อนไปหา
+        footer: { type: 'box', layout: 'vertical', spacing: 'sm', contents: [{ type: 'button', style: 'primary', color: '#06C755',
+          action: { type: 'postback', label: 'อนุมัติ', data: adminData_('approve', gid), displayText: trunc_('อนุมัติ ' + org, 100) } },
+          { type: 'button', style: 'secondary', action: { type: 'uri', label: 'เปิดในหลังบ้าน', uri: baseUrl_() + 'admin.html?openExternalBrowser=1#a=' + encodeURIComponent(gid) } }] }
+      }
+    }]);
+  } catch (err) { console.error('ส่งแจ้งเตือน LINE ไม่ได้: ' + err); }
+}
+
+/** ข้อมูลปุ่มของผู้ดูแล มีลายเซ็นกำกับ (คนที่รู้แค่รหัสกลุ่มหรือ SECRET ปลอมปุ่มอนุมัติไม่ได้) */
+function adminSig_(op, gid) {
+  var key = prop_('ADMIN_LINE_KEY');
+  return key ? Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(op + '|' + gid, key)).replace(/=+$/, '') : '';
+}
+function adminData_(op, gid) { return 'adm=' + op + '&g=' + gid + '&t=' + adminSig_(op, gid); }
+
+/** ปุ่มอนุมัติ/ยกเลิกอนุมัติในแชต LINE ใช้ได้เฉพาะบัญชีที่ตั้งเป็นผู้รับแจ้งเตือน ในแชตส่วนตัวเท่านั้น */
+function adminAction_(uid, data) {
+  var p = String(data).match(/^adm=(approve|undo)&g=(\w+)&t=([\w-]+)$/), sig = p && adminSig_(p[1], p[2]);
+  if (!p || !uid || uid !== prop_('ADMIN_LINE_ID').trim() || !sig || !safeEq_(p[3], sig)) return [text_('ปุ่มนี้ใช้ไม่ได้ กรุณาจัดการในหลังบ้านครับ')];
+  var gid = p[2], from = p[1] === 'approve' ? ST_PENDING : ST_ACTIVE, to = p[1] === 'approve' ? ST_ACTIVE : ST_PENDING, name, org;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var r = findRow_(rows_() || [], gid);
+    if (!r) return [text_('ไม่พบใบสมัครนี้ อาจถูกลบไปแล้วครับ')];
+    var vals = r.v.map(function (x) { return String(x == null ? '' : x); }), st = vals[2].trim();
+    org = vals[4].trim(); name = (isUserId_(gid) && vals[7].trim() ? vals[7].trim() + ' · ' : '') + org;
+    if (st !== from) return [text_('ไม่ได้เปลี่ยนอะไรครับ ' + name + ' มีสถานะ “' + st + '” อยู่แล้ว')];
+    vals[2] = to;
+    writeRow_(sheet_(), r.row, vals);
+    clearCache_();
+  } finally { lock.releaseLock(); }
+  setMenu_(gid, menuState_(to, org), true);
+  if (to === ST_PENDING) return [text_('↩️ ยกเลิกแล้ว ' + name + ' กลับเป็น “' + ST_PENDING + '”')];
+  var msg = text_('✅ เปิดใช้ให้ ' + name + ' แล้วครับ');
+  msg.quickReply = { items: [{ type: 'action', action: { type: 'postback', label: 'ยกเลิกการอนุมัติ', data: adminData_('undo', gid), displayText: 'ยกเลิกการอนุมัติ' } }] };
+  return [msg];
+}
+
+/** หลังบ้าน: ตั้ง/ยกเลิกผู้รับแจ้งเตือนใน LINE (ต้องเป็นรายบุคคลที่เปิดใช้แล้ว) ส่งข้อความทดสอบให้ก่อนบันทึก */
+function adminNotify_(b) {
+  var p = PropertiesService.getScriptProperties();
+  if (!b.on) { p.deleteProperty('ADMIN_LINE_ID'); p.deleteProperty('ADMIN_LINE_KEY'); return { ok: true, notifyId: '' }; }
+  var gid = String(b.gid || '').trim();
+  if (!isUserId_(gid) || !isAllowed_('', gid)) return { ok: false, message: 'ต้องเป็นผู้ใช้รายบุคคลที่เปิดใช้แล้ว' };
+  try { push_(gid, [text_('🔔 ตั้งค่าแล้ว เมื่อมีใบสมัครใหม่ บอทจะแจ้งเตือนที่แชตนี้ครับ')]); }
+  catch (err) { console.error('ทดสอบแจ้งเตือนไม่ได้: ' + err); return { ok: false, message: 'ส่งข้อความทดสอบไม่ได้ ตรวจว่ายังเป็นเพื่อนกับบอท และโควตาข้อความ LINE ยังไม่หมด' }; }
+  p.setProperty('ADMIN_LINE_ID', gid);
+  p.setProperty('ADMIN_LINE_KEY', Utilities.getUuid() + Utilities.getUuid());  // ตั้งผู้รับใหม่ = ปุ่มในการ์ดเก่าใช้ไม่ได้
+  return { ok: true, notifyId: gid };
 }
 
 /** ข้อมูลสาธารณะสำหรับหน้าเว็บ: ตัวเลขสรุป + รายชื่อหน่วยงาน (ไม่มีรหัสกลุ่ม ชื่อผู้ติดต่อ เบอร์โทร และไม่รวมผู้ใช้รายบุคคล) */
@@ -293,6 +374,7 @@ function admin_(b) {
   if (!adminCheck_(b.token)) return { ok: false, auth: false, message: 'หมดเวลาใช้งาน กรุณาเข้าสู่ระบบใหม่' };
   if (op === 'logout') { CacheService.getScriptCache().remove('adm_' + b.token); return { ok: true }; }
   if (op === 'list') return adminList_();
+  if (op === 'notify') return adminNotify_(b);
   if (op === 'save' || op === 'delete') {
     var d = op === 'save' ? adminSave_(b) : adminDelete_(b);
     if (d.ok) setMenu_(String(b.gid).trim(), d.item ? menuState_(d.item.status, d.item.org) : 'register', true);
@@ -348,7 +430,7 @@ function adminList_() {
   var rs = rows_();
   if (rs === null) return { ok: false, message: 'ยังไม่ได้ตั้งค่า Sheet (รัน setup())' };
   var items = rs.filter(function (r) { return String(r.v[1]).trim(); }).map(rowObj_);
-  return { ok: true, items: items, orgTypes: ORG_TYPES, statuses: [ST_PENDING, ST_ACTIVE, ST_OFF], provinces: PROVINCES, at: nowStr_(), version: CODE_VERSION };
+  return { ok: true, items: items, orgTypes: ORG_TYPES, statuses: [ST_PENDING, ST_ACTIVE, ST_OFF], provinces: PROVINCES, at: nowStr_(), notifyId: prop_('ADMIN_LINE_ID').trim(), version: CODE_VERSION };
 }
 
 /** หาแถวจากเลขแถว และรหัสกลุ่มต้องตรงด้วย (กันแก้ผิดแถว ถ้ามีคนแก้ชีทระหว่างนั้น) */
@@ -516,6 +598,10 @@ function handleEvent_(ev) {
     return;
   }
 
+  if (cmd.cmd === 'admin') {  // ปุ่มอนุมัติของผู้ดูแล ไม่ทำงานในกลุ่ม
+    if (isDm) reply_(ev.replyToken, adminAction_(uid, cmd.arg));
+    return;
+  }
   if (cmd.cmd === 'groupid') {  // อนุญาตเสมอ เพื่อใช้ตอนตั้งค่า
     return reply_(ev.replyToken, [text_(gid ? 'groupId ของกลุ่มนี้:\n' + gid : 'userId ของคุณ:\n' + uid)]);
   }
@@ -622,6 +708,7 @@ function parseCommand_(raw) {
 /** ข้อมูลจากปุ่ม: menu | help | cat=<ลำดับหมวด>&v=<ฉบับ> | id=<โรค>&v=<ฉบับ> */
 function parsePostback_(data) {
   if (data === 'menu' || data === 'help') return { cmd: data, arg: '' };
+  if (/^adm=/.test(data)) return { cmd: 'admin', arg: data };
   return { cmd: /^cat=/.test(data) ? 'cat' : 'pick', arg: data };
 }
 
