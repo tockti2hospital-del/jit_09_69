@@ -15,7 +15,7 @@
  *
  * วิธีอนุมัติ: ระบบหลังบ้าน admin.html หรือเปิด Google Sheet > คอลัมน์ "สถานะ" > เลือก "เปิดใช้"
  *
- * เมนูล่างจอในแชตส่วนตัว: รัน setupRichMenu() 1 ครั้งใน editor
+ * เมนูล่างจอในแชตส่วนตัว (ต่างกันตามสถานะ ลงทะเบียน/รอตรวจสอบ/พร้อมใช้): รัน setupRichMenu() 1 ครั้งใน editor
  *
  * เวอร์ชัน 2.3.0 (28 ธ.ค. 2569): แชตส่วนตัวแตะเมนูเลือกหมวด/โรคได้ (รายบุคคลต้องขอใช้และได้รับอนุมัติก่อน)
  * เวอร์ชัน 2.2.1 (20 ธ.ค. 2569): ล็อกอินหลังบ้านด้วยอีเมล + รหัสผ่าน
@@ -160,6 +160,7 @@ function register_(f) {
     clearCache_();
     notifyAdmin_(isNew, org, type, prov, name, tel, person);
   } finally { lock.releaseLock(); }
+  if (person) setMenu_(gid, 'pending', true);
   return { ok: true, message: 'ส่งใบสมัครเรียบร้อย ผู้ดูแลจะตรวจสอบและเปิดใช้งานให้ครับ' };
 }
 /** ฟอร์ม HtmlService เรียกชื่อนี้ */
@@ -292,8 +293,11 @@ function admin_(b) {
   if (!adminCheck_(b.token)) return { ok: false, auth: false, message: 'หมดเวลาใช้งาน กรุณาเข้าสู่ระบบใหม่' };
   if (op === 'logout') { CacheService.getScriptCache().remove('adm_' + b.token); return { ok: true }; }
   if (op === 'list') return adminList_();
-  if (op === 'save') return adminSave_(b);
-  if (op === 'delete') return adminDelete_(b);
+  if (op === 'save' || op === 'delete') {
+    var d = op === 'save' ? adminSave_(b) : adminDelete_(b);
+    if (d.ok) setMenu_(String(b.gid).trim(), d.item ? menuState_(d.item.status, d.item.org) : 'register', true);
+    return d;
+  }
   return { ok: false, message: 'ไม่รู้จักคำสั่ง' };
 }
 
@@ -515,6 +519,7 @@ function handleEvent_(ev) {
   if (cmd.cmd === 'groupid') {  // อนุญาตเสมอ เพื่อใช้ตอนตั้งค่า
     return reply_(ev.replyToken, [text_(gid ? 'groupId ของกลุ่มนี้:\n' + gid : 'userId ของคุณ:\n' + uid)]);
   }
+  if (isDm && isAllowed_('', uid)) setMenu_(uid, 'ready', !!cmd.hello);  // เผื่ออนุมัติในชีทโดยตรง
   if (cmd.cmd === 'register') return reply_(ev.replyToken, registerMessages_(gid, false, uid));
   if (isDm && !isAllowed_('', uid)) { dbgEv.result = 'แชตส่วนตัวยังไม่ได้รับอนุมัติ'; return reply_(ev.replyToken, registerMessages_('', false, uid)); }
   if (!isAllowed_(gid, uid)) { dbgEv.result = 'ไม่อยู่ในรายการอนุญาต (เงียบ)'; return; }  // กลุ่มที่ไม่ได้รับอนุญาต: เงียบ
@@ -538,6 +543,7 @@ function personMessages_(uid) {
   var row;
   try { row = upsertPending_(uid); } catch (err) { console.error('upsertPending error: ' + err); row = null; }
   if (!row) return [text_('ระบบขอใช้งานยังไม่พร้อม กรุณาลองใหม่อีกครั้งภายหลังครับ')];
+  setMenu_(uid, menuState_(row.status, row.org));
   if (row.status === ST_ACTIVE) { clearCache_(); return ready; }  // เพิ่งอนุมัติในชีท แต่แคชยังเป็นค่าเก่า
   if (row.status === ST_OFF) return [text_('บัญชีนี้ยังไม่ได้รับอนุญาตให้ใช้ในแชตส่วนตัว หากต้องการใช้งาน กรุณาติดต่อผู้ดูแลครับ')];
   if (row.org) return [regCard_('รอตรวจสอบ', '#FFF4D6', '#7A5300', 'ได้รับคำขอใช้งานของคุณแล้ว',
@@ -845,29 +851,66 @@ function withMenuButtons_(msgs, cmd, m) {
   return msgs;
 }
 
-/** รันครั้งเดียวใน editor (หรือรันซ้ำเมื่อเปลี่ยนภาพ): ติดตั้งเมนูล่างจอสำหรับแชตส่วนตัว (LINE ไม่แสดงเมนูนี้ในกลุ่ม) */
+// ---------------------------------------------------------------- เมนูล่างจอ (rich menu) ตามสถานะรายคน
+// register = เมนูตั้งต้นของทุกคน, pending = ส่งใบสมัครแล้ว, ready = อนุมัติแล้ว (LINE ไม่แสดงเมนูนี้ในกลุ่ม)
+var RICH_MENUS = {
+  register: { img: 'img/richmenu-register.png', bar: 'ลงทะเบียน', areas: [['ลงทะเบียน', 'menu', 0, 2500]] },
+  pending: { img: 'img/richmenu-pending.png', bar: 'เช็กสถานะ', areas: [['เช็กสถานะ', 'menu', 0, 2500]] },
+  ready: { img: 'img/richmenu-ready.png', bar: 'เมนู', areas: [['เลือกโรค', 'menu', 0, 1700], ['วิธีใช้', 'help', 1700, 800]] }
+};
+var MENU_CACHE_SEC = 21600;
+
+function lineApi_(method, url, opt) {
+  opt = opt || {}; opt.method = method; opt.muteHttpExceptions = true;
+  opt.headers = { Authorization: 'Bearer ' + prop_('LINE_TOKEN') };
+  var r = UrlFetchApp.fetch(url, opt);
+  if (r.getResponseCode() !== 200) throw new Error('LINE ' + r.getResponseCode() + ': ' + r.getContentText());
+  return JSON.parse(r.getContentText() || '{}');
+}
+
+/** สถานะเมนูจากแถวในทะเบียน */
+function menuState_(status, org) { return status === ST_ACTIVE ? 'ready' : status === ST_PENDING && org ? 'pending' : 'register'; }
+
+/** สลับเมนูล่างจอของผู้ใช้หนึ่งคน (จำค่าล่าสุดไว้ ไม่เรียก LINE ซ้ำ) ถ้าสลับไม่ได้จะไม่กระทบงานหลัก */
+function setMenu_(uid, state, force) {
+  try {
+    var ids = JSON.parse(prop_('RICHMENU_IDS') || 'null');
+    if (!ids || !isUserId_(uid)) return;  // ยังไม่ได้รัน setupRichMenu()
+    var cache = CacheService.getScriptCache(), k = 'rm_' + uid;
+    if (!force && cache.get(k) === ids[state]) return;
+    var url = 'https://api.line.me/v2/bot/user/' + uid + '/richmenu';
+    if (state === 'register') lineApi_('delete', url);  // กลับไปใช้เมนูตั้งต้น
+    else lineApi_('post', url + '/' + ids[state]);
+    cache.put(k, ids[state], MENU_CACHE_SEC);
+  } catch (err) { console.error('สลับเมนูไม่ได้: ' + err); }
+}
+
+/** รันครั้งเดียวใน editor (หรือรันซ้ำเมื่อเปลี่ยนภาพ): ติดตั้งเมนูล่างจอทั้ง 3 แบบ แล้วตั้งให้ทุกคนตามสถานะในทะเบียน */
 function setupRichMenu() {
-  var auth = { Authorization: 'Bearer ' + prop_('LINE_TOKEN') };
-  function call(method, url, opt) {
-    opt = opt || {}; opt.method = method; opt.headers = auth; opt.muteHttpExceptions = true;
-    var r = UrlFetchApp.fetch(url, opt);
-    if (r.getResponseCode() !== 200) throw new Error('LINE ' + r.getResponseCode() + ': ' + r.getContentText());
-    return JSON.parse(r.getContentText() || '{}');
-  }
-  var img = UrlFetchApp.fetch(baseUrl_() + 'img/richmenu.png?t=' + new Date().getTime(), { muteHttpExceptions: true });
-  if (img.getResponseCode() !== 200) throw new Error('โหลดภาพเมนูไม่ได้ HTTP ' + img.getResponseCode());
-  var api = 'https://api.line.me/v2/bot/', p = PropertiesService.getScriptProperties(), old = p.getProperty('RICHMENU_ID');
-  var id = call('post', api + 'richmenu', { contentType: 'application/json', payload: JSON.stringify({
-    size: { width: 2500, height: 843 }, selected: true, name: BOT_NAME + ' เมนูหลัก', chatBarText: 'เมนู',
-    areas: [
-      { bounds: { x: 0, y: 0, width: 1700, height: 843 }, action: { type: 'postback', data: 'menu', displayText: 'เลือกโรค' } },
-      { bounds: { x: 1700, y: 0, width: 800, height: 843 }, action: { type: 'postback', data: 'help', displayText: 'วิธีใช้' } }
-    ] }) }).richMenuId;
-  call('post', 'https://api-data.line.me/v2/bot/richmenu/' + id + '/content', { contentType: 'image/png', payload: img.getContent() });
-  call('post', api + 'user/all/richmenu/' + id);
-  p.setProperty('RICHMENU_ID', id);
-  if (old) { try { call('delete', api + 'richmenu/' + old); } catch (err) { console.log('ลบเมนูเก่าไม่ได้ (ไม่กระทบการใช้งาน): ' + err); } }
-  console.log('ติดตั้งเมนูล่างจอแล้ว ปิดแล้วเปิดแชตกับบอทใหม่เพื่อดูเมนู');
+  var api = 'https://api.line.me/v2/bot/', p = PropertiesService.getScriptProperties();
+  var old = JSON.parse(p.getProperty('RICHMENU_IDS') || '{}'), ids = {};
+  Object.keys(RICH_MENUS).forEach(function (state) {
+    var d = RICH_MENUS[state];
+    var img = UrlFetchApp.fetch(baseUrl_() + d.img + '?t=' + new Date().getTime(), { muteHttpExceptions: true });
+    if (img.getResponseCode() !== 200) throw new Error('โหลดภาพ ' + d.img + ' ไม่ได้ HTTP ' + img.getResponseCode());
+    ids[state] = lineApi_('post', api + 'richmenu', { contentType: 'application/json', payload: JSON.stringify({
+      size: { width: 2500, height: 843 }, selected: true, name: BOT_NAME + ' ' + state, chatBarText: d.bar,
+      areas: d.areas.map(function (a) {
+        return { bounds: { x: a[2], y: 0, width: a[3], height: 843 }, action: { type: 'postback', data: a[1], displayText: a[0] } };
+      }) }) }).richMenuId;
+    lineApi_('post', 'https://api-data.line.me/v2/bot/richmenu/' + ids[state] + '/content', { contentType: 'image/png', payload: img.getContent() });
+  });
+  lineApi_('post', api + 'user/all/richmenu/' + ids.register);
+  p.setProperty('RICHMENU_IDS', JSON.stringify(ids));
+  var n = 0;
+  (rows_() || []).forEach(function (r) {
+    var uid = String(r.v[1]).trim(), state = menuState_(String(r.v[2]).trim(), String(r.v[4]).trim());
+    if (isUserId_(uid) && state !== 'register') { setMenu_(uid, state, true); n++; }
+  });
+  Object.keys(old).forEach(function (k) {
+    try { lineApi_('delete', api + 'richmenu/' + old[k]); } catch (err) { console.log('ลบเมนูเก่าไม่ได้ (ไม่กระทบการใช้งาน): ' + err); }
+  });
+  console.log('ติดตั้งเมนูล่างจอ 3 แบบแล้ว ตั้งเมนูรายคน ' + n + ' คน ปิดแล้วเปิดแชตกับบอทใหม่เพื่อดูเมนู');
 }
 
 // ---------------------------------------------------------------- manifest + ตัวนับ + ส่งตอบ
