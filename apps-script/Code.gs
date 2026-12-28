@@ -18,6 +18,7 @@
  *
  * เมนูล่างจอในแชตส่วนตัว (ต่างกันตามสถานะ ลงทะเบียน/รอตรวจสอบ/พร้อมใช้): รัน setupRichMenu() 1 ครั้งใน editor
  *
+ * เวอร์ชัน 2.4.1 (28 ธ.ค. 2569): เพิ่มปุ่มหน้าเว็บในเมนูล่างจอ (ต้องรัน setupRichMenu() ใหม่)
  * เวอร์ชัน 2.4.0 (28 ธ.ค. 2569): แจ้งเตือนใบสมัครใหม่เข้า LINE ของผู้ดูแล พร้อมปุ่มอนุมัติ (อีเมลยังส่งเหมือนเดิม)
  * เวอร์ชัน 2.3.0 (28 ธ.ค. 2569): แชตส่วนตัวแตะเมนูเลือกหมวด/โรคได้ (รายบุคคลต้องขอใช้และได้รับอนุมัติก่อน)
  * เวอร์ชัน 2.2.1 (20 ธ.ค. 2569): ล็อกอินหลังบ้านด้วยอีเมล + รหัสผ่าน
@@ -27,7 +28,7 @@
 var MANIFEST_TTL_SEC = 300;
 var MAX_QUICK_REPLIES = 13;
 var BOT_NAME = 'CDC@Criteria';
-var CODE_VERSION = '2.4.0';
+var CODE_VERSION = '2.4.1';
 
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
 function out_(s) { return ContentService.createTextOutput(s); }
@@ -941,9 +942,9 @@ function withMenuButtons_(msgs, cmd, m) {
 // ---------------------------------------------------------------- เมนูล่างจอ (rich menu) ตามสถานะรายคน
 // register = เมนูตั้งต้นของทุกคน, pending = ส่งใบสมัครแล้ว, ready = อนุมัติแล้ว (LINE ไม่แสดงเมนูนี้ในกลุ่ม)
 var RICH_MENUS = {
-  register: { img: 'img/richmenu-register.png', bar: 'ลงทะเบียน', areas: [['ลงทะเบียน', 'menu', 0, 2500]] },
-  pending: { img: 'img/richmenu-pending.png', bar: 'เช็กสถานะ', areas: [['เช็กสถานะ', 'menu', 0, 2500]] },
-  ready: { img: 'img/richmenu-ready.png', bar: 'เมนู', areas: [['เลือกโรค', 'menu', 0, 1700], ['วิธีใช้', 'help', 1700, 800]] }
+  register: { img: 'img/richmenu-register.png', bar: 'ลงทะเบียน', areas: [['ลงทะเบียน', 'menu', 0, 1850], ['หน้าเว็บ', 'web', 1850, 650]] },
+  pending: { img: 'img/richmenu-pending.png', bar: 'เช็กสถานะ', areas: [['เช็กสถานะ', 'menu', 0, 1850], ['หน้าเว็บ', 'web', 1850, 650]] },
+  ready: { img: 'img/richmenu-ready.png', bar: 'เมนู', areas: [['เลือกโรค', 'menu', 0, 1300], ['วิธีใช้', 'help', 1300, 600], ['หน้าเว็บ', 'web', 1900, 600]] }
 };
 var MENU_CACHE_SEC = 21600;
 
@@ -983,7 +984,8 @@ function setupRichMenu() {
     ids[state] = lineApi_('post', api + 'richmenu', { contentType: 'application/json', payload: JSON.stringify({
       size: { width: 2500, height: 843 }, selected: true, name: BOT_NAME + ' ' + state, chatBarText: d.bar,
       areas: d.areas.map(function (a) {
-        return { bounds: { x: a[2], y: 0, width: a[3], height: 843 }, action: { type: 'postback', data: a[1], displayText: a[0] } };
+        return { bounds: { x: a[2], y: 0, width: a[3], height: 843 }, 
+          action: a[1] === 'web' ? { type: 'uri', label: a[0], uri: baseUrl_() } : { type: 'postback', data: a[1], displayText: a[0] } };
       }) }) }).richMenuId;
     lineApi_('post', 'https://api-data.line.me/v2/bot/richmenu/' + ids[state] + '/content', { contentType: 'image/png', payload: img.getContent() });
   });
