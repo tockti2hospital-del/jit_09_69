@@ -62,6 +62,7 @@
   $('reloadBtn').addEventListener('click', load);
   $('q').addEventListener('input', render);
 
+  function isPerson(it) { return /^U[0-9a-f]{32}$/.test(it.gid || ''); }  // userId = แชตส่วนตัว (รายบุคคล)
   function stClass(s) { return s === ST.a ? 'a' : s === ST.o ? 'o' : 'p'; }
   function chips() {
     var n = { all: ITEMS.length }; [ST.p, ST.a, ST.o].forEach(function (s) { n[s] = 0; });
@@ -81,7 +82,7 @@
     var list = ITEMS.filter(function (it) {
       if (filter !== 'all' && it.status !== filter) return false;
       if (!q) return true;
-      return norm([it.org, it.province, it.district, it.name, it.contact, it.gid, it.type, it.note].join(' ')).indexOf(q) >= 0;
+      return norm([it.org, it.province, it.district, it.name, it.contact, it.gid, it.type, it.note, isPerson(it) ? 'แชตส่วนตัว' : 'กลุ่ม'].join(' ')).indexOf(q) >= 0;
     });
     // รอตรวจสอบขึ้นก่อน แล้วเรียงเวลาใหม่ไปเก่า
     list.sort(function (a, b) {
@@ -95,10 +96,11 @@
   function card(it) {
     var li = el('li', { className: 'glass ait' });
     var top = el('div', { className: 'ah' },
-      el('div', { className: 'an', textContent: it.org || '(ยังไม่กรอกฟอร์ม)' }),
+      el('div', { className: 'an', textContent: (isPerson(it) ? '👤 ' + (it.name ? it.name + ' · ' : '') : '') + (it.org || '(ยังไม่กรอกฟอร์ม)') }),
       el('span', { className: 'st ' + stClass(it.status), textContent: it.status || ST.p }));
     var meta = el('div', { className: 'am' });
     var place = [it.type, [it.district ? 'อ.' + it.district : '', it.province ? 'จ.' + it.province : ''].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+    if (isPerson(it)) meta.append(el('div', { textContent: 'ขอใช้ในแชตส่วนตัว (รายบุคคล)' }));
     if (place) meta.append(el('div', { textContent: place }));
     if (it.name || it.contact) {
       var who = el('div'); who.append(el('b', { textContent: it.name || '-' }));
@@ -139,11 +141,11 @@
   }
   function quick(it, status) {
     var f = fields(it); f.status = status;
-    return save(it, f).then(function (ok) { if (ok) toast((it.org || 'กลุ่มนี้') + ' → ' + status); });
+    return save(it, f).then(function (ok) { if (ok) toast((isPerson(it) ? it.name || 'ผู้ใช้รายนี้' : it.org || 'กลุ่มนี้') + ' → ' + status); });
   }
   function del(it) {
-    var name = it.org || it.gid;
-    if (!confirm('ลบ “' + name + '” ออกจากทะเบียน?\n\nลบแล้วกู้คืนไม่ได้ และกลุ่มนี้จะใช้บอทไม่ได้จนกว่าจะลงทะเบียนใหม่\n(ถ้าแค่ต้องการหยุดใช้ชั่วคราว ให้กด “ปิดการใช้งาน” แทน)')) return;
+    var name = (isPerson(it) && it.name) || it.org || it.gid;
+    if (!confirm('ลบ “' + name + '” ออกจากทะเบียน?\n\nลบแล้วกู้คืนไม่ได้ และ' + (isPerson(it) ? 'ผู้ใช้รายนี้' : 'กลุ่มนี้') + 'จะใช้บอทไม่ได้จนกว่าจะลงทะเบียนใหม่\n(ถ้าแค่ต้องการหยุดใช้ชั่วคราว ให้กด “ปิดการใช้งาน” แทน)')) return;
     return api({ op: 'delete', row: it.row, gid: it.gid }).then(function (d) {
       if (!d.ok) { toast(d.message || 'ลบไม่สำเร็จ'); load(); return; }
       toast('ลบ ' + name + ' แล้ว'); load();  // โหลดใหม่ เพราะเลขแถวในชีทเลื่อน
@@ -160,7 +162,7 @@
   }
   function openEdit(it) {
     editing = it; showMsg('editMsg', '');
-    $('eGid').textContent = 'รหัสกลุ่ม ' + it.gid + ' · แถว ' + it.row + ' ในชีท';
+    $('eGid').textContent = (isPerson(it) ? 'รหัสผู้ใช้ ' : 'รหัสกลุ่ม ') + it.gid + ' · แถว ' + it.row + ' ในชีท';
     fillSelect($('eStatus'), META.statuses || [ST.p, ST.a, ST.o], it.status);
     fillSelect($('eType'), META.orgTypes || [], it.type, '— ไม่ระบุ —');
     fillSelect($('eProv'), META.provinces || [], it.province, '— ไม่ระบุ —');

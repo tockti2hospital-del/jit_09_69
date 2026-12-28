@@ -6,6 +6,14 @@
   var sel = $('province'); PROVINCES.forEach(function (p) { sel.append(el('option', { textContent: p })); });
   var g = new URLSearchParams(location.search).get('g') || '';
   if (!g) { $('noG').hidden = false; return; }
+  if (/^U[0-9a-f]{32}$/.test(g)) {  // userId = ขอใช้ในแชตส่วนตัว (รายบุคคล) ไม่ขึ้นรายชื่อสาธารณะ
+    $('regTitle').textContent = 'ขอใช้งานในแชตส่วนตัว';
+    document.querySelector('label[for=name]').textContent = 'ชื่อ-สกุล';
+    $('sizeF').hidden = true;
+    $('consentTx').textContent = 'ยินยอมให้เก็บชื่อ หน่วยงาน และช่องทางติดต่อ เพื่อให้ผู้ดูแลตรวจสอบสิทธิ์และประสานงาน (ไม่แสดงในรายชื่อสาธารณะ)';
+    $('doneTx').textContent = 'ผู้ดูแลจะตรวจสอบให้ กลับไปที่แชตกับบอทแล้วแตะ “เช็กสถานะ” ถ้าอนุมัติแล้วเมนูเลือกโรคจะขึ้นทันที';
+    $('doneLink').hidden = true;
+  }
   $('form').hidden = false;
   var step = 0, f = $('form'), v = function (n) { return f.elements[n].value.trim(); };
 

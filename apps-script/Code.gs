@@ -6,7 +6,7 @@
  *   BASE_URL        เช่น https://ชื่อผู้ใช้.github.io/ชื่อrepo/   (ต้องลงท้าย /)
  *   SECRET          รหัสลับ (สุ่มเอง) ต่อท้าย webhook เป็น ?key=รหัส
  *   ALLOWED_GROUPS  (ตัวสำรอง) groupId ที่อนุญาต คั่นด้วยจุลภาค ใช้เฉพาะกลุ่มที่ยังไม่มีแถวใน Sheet
- *   ALLOWED_USERS   (ไม่บังคับ) userId ที่อนุญาตให้ใช้แชตส่วนตัว คั่นด้วยจุลภาค
+ *   ALLOWED_USERS   (ตัวสำรอง) userId ที่อนุญาตให้ใช้แชตส่วนตัว คั่นด้วยจุลภาค ใช้เฉพาะคนที่ยังไม่มีแถวใน Sheet
  *   SHEET_ID        สร้างให้อัตโนมัติเมื่อรันฟังก์ชัน setup() (ทะเบียนกลุ่มอยู่ใน Google Sheet)
  *   REG_URL         (ไม่บังคับ) ลิงก์หน้าลงทะเบียนที่จะส่งเข้ากลุ่ม ถ้าไม่ตั้งจะใช้ฟอร์มพื้นฐานของ Apps Script
  *   ADMIN_EMAIL     (ไม่บังคับ) อีเมลรับแจ้งเตือนใบสมัครใหม่ ถ้าไม่ตั้งจะส่งถึงเจ้าของสคริปต์
@@ -15,6 +15,9 @@
  *
  * วิธีอนุมัติ: ระบบหลังบ้าน admin.html หรือเปิด Google Sheet > คอลัมน์ "สถานะ" > เลือก "เปิดใช้"
  *
+ * เมนูล่างจอในแชตส่วนตัว: รัน setupRichMenu() 1 ครั้งใน editor
+ *
+ * เวอร์ชัน 2.3.0 (28 ธ.ค. 2569): แชตส่วนตัวแตะเมนูเลือกหมวด/โรคได้ (รายบุคคลต้องขอใช้และได้รับอนุมัติก่อน)
  * เวอร์ชัน 2.2.1 (20 ธ.ค. 2569): ล็อกอินหลังบ้านด้วยอีเมล + รหัสผ่าน
  * เวอร์ชัน 2.2.0 (19 ธ.ค. 2569): ระบบหลังบ้าน (จัดการหน่วยงาน) + แท็บ "อัปเดตรายโรค" + ชื่อ CDC@Criteria
  */
@@ -22,7 +25,7 @@
 var MANIFEST_TTL_SEC = 300;
 var MAX_QUICK_REPLIES = 13;
 var BOT_NAME = 'CDC@Criteria';
-var CODE_VERSION = '2.2.1';
+var CODE_VERSION = '2.3.0';
 
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
 function out_(s) { return ContentService.createTextOutput(s); }
@@ -77,16 +80,21 @@ function registry_() {
   return map;
 }
 
+/** รหัสในทะเบียนเป็นของรายบุคคล (userId ขึ้นต้น U) ไม่ใช่กลุ่ม (C) หรือห้อง (R) */
+function isUserId_(id) { return /^U[0-9a-f]{32}$/.test(String(id || '').trim()); }
+
 function isAllowed_(gid, uid) {
+  var reg = registry_();
   if (gid) {
-    var reg = registry_();
     if (reg && reg[gid]) return reg[gid] === ST_ACTIVE;  // มีแถวใน Sheet: ยึดสถานะใน Sheet
     return csv_(prop_('ALLOWED_GROUPS')).indexOf(gid) >= 0;  // ไม่มีแถว: ใช้รายการสำรอง
   }
-  return !!uid && csv_(prop_('ALLOWED_USERS')).indexOf(uid) >= 0;
+  if (!uid) return false;
+  if (reg && reg[uid]) return reg[uid] === ST_ACTIVE;
+  return csv_(prop_('ALLOWED_USERS')).indexOf(uid) >= 0;
 }
 
-/** บันทึกกลุ่มลง Sheet เป็น "รอตรวจสอบ" ถ้ายังไม่มี คืน {status, org} หรือ null ถ้าระบบ Sheet ยังไม่พร้อม */
+/** บันทึกกลุ่ม (หรือ userId ของแชตส่วนตัว) ลง Sheet เป็น "รอตรวจสอบ" ถ้ายังไม่มี คืน {status, org} หรือ null ถ้าระบบ Sheet ยังไม่พร้อม */
 function upsertPending_(gid) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -96,7 +104,7 @@ function upsertPending_(gid) {
     var f = findRow_(rs, gid);
     if (f) return { status: String(f.v[2]).trim(), org: String(f.v[4]).trim() };
     var sh = sheet_();
-    writeRow_(sh, sh.getLastRow() + 1, [nowStr_(), gid, ST_PENDING, '', '', '', '', '', '', '', '', 'บอทเข้ากลุ่มแล้ว ยังไม่กรอกฟอร์ม']);
+    writeRow_(sh, sh.getLastRow() + 1, [nowStr_(), gid, ST_PENDING, '', '', '', '', '', '', '', '', isUserId_(gid) ? 'แชตส่วนตัว ยังไม่กรอกฟอร์ม' : 'บอทเข้ากลุ่มแล้ว ยังไม่กรอกฟอร์ม']);
     clearCache_();
     return { status: ST_PENDING, org: '' };
   } finally { lock.releaseLock(); }
@@ -122,7 +130,8 @@ function register_(f) {
   var type = clean(f.type, 60), org = clean(f.org, 120), dist = clean(f.district, 60);
   var name = clean(f.name, 80), pos = clean(f.position, 80), tel = clean(f.contact, 60), size = clean(f.size, 10);
   var prov = provinceOf_(f.province);
-  if (!gid) return { ok: false, message: 'ลิงก์ไม่ถูกต้อง กรุณากดลิงก์จากข้อความของบอทในกลุ่มอีกครั้ง' };
+  var person = isUserId_(gid), who = person ? 'บัญชีนี้' : 'กลุ่มนี้';
+  if (!gid) return { ok: false, message: 'ลิงก์ไม่ถูกต้อง กรุณากดลิงก์จากข้อความของบอทอีกครั้ง' };
   if (ORG_TYPES.indexOf(type) < 0) return { ok: false, message: 'กรุณาเลือกประเภทหน่วยงาน' };
   if (org.length < 3) return { ok: false, message: 'กรุณากรอกชื่อหน่วยงาน' };
   if (!prov) return { ok: false, message: 'กรุณาเลือกจังหวัดจากรายการ' };
@@ -141,14 +150,15 @@ function register_(f) {
     var rs = rows_();
     if (rs === null) return { ok: false, message: 'ระบบลงทะเบียนยังไม่พร้อม กรุณาติดต่อผู้ดูแล' };
     var ex = findRow_(rs, gid);
+    if (!ex && person) return { ok: false, message: 'ไม่พบบัญชีนี้ กรุณาเปิดแชตกับบอท ส่ง /ขอใช้ แล้วกดลิงก์ใหม่' };
     if (!ex) return { ok: false, message: 'ไม่พบกลุ่มนี้ กรุณาเชิญบอทเข้ากลุ่ม หรือพิมพ์ /ขอใช้ ในกลุ่ม แล้วกดลิงก์ใหม่' };
     var st = String(ex.v[2]).trim();
-    if (st === ST_ACTIVE) return { ok: false, message: 'กลุ่มนี้เปิดใช้งานแล้ว' };
-    if (st === ST_OFF) return { ok: false, message: 'กลุ่มนี้ถูกปิดการใช้งาน กรุณาติดต่อผู้ดูแล' };
+    if (st === ST_ACTIVE) return { ok: false, message: who + 'เปิดใช้งานแล้ว' };
+    if (st === ST_OFF) return { ok: false, message: who + 'ถูกปิดการใช้งาน กรุณาติดต่อผู้ดูแล' };
     var isNew = !String(ex.v[4]).trim();
     writeRow_(sheet_(), ex.row, [nowStr_(), gid, ST_PENDING, type, org, prov, dist, name, pos, tel, size, String(ex.v[11] || '')]);
     clearCache_();
-    notifyAdmin_(isNew, org, type, prov, name, tel);
+    notifyAdmin_(isNew, org, type, prov, name, tel, person);
   } finally { lock.releaseLock(); }
   return { ok: true, message: 'ส่งใบสมัครเรียบร้อย ผู้ดูแลจะตรวจสอบและเปิดใช้งานให้ครับ' };
 }
@@ -158,19 +168,19 @@ function submitRegistration(f) {
   catch (err) { console.error('register error: ' + (err && err.stack || err)); return { ok: false, message: 'ระบบขัดข้อง กรุณาลองใหม่อีกครั้ง' }; }
 }
 
-function notifyAdmin_(isNew, org, type, prov, name, tel) {
+function notifyAdmin_(isNew, org, type, prov, name, tel, person) {
   try {
     var to = prop_('ADMIN_EMAIL') || Session.getEffectiveUser().getEmail();
     if (!to) return;
     var url = '';
     try { url = SpreadsheetApp.openById(prop_('SHEET_ID')).getUrl(); } catch (e2) {}
-    MailApp.sendEmail(to, '[' + BOT_NAME + '] ใบสมัครใหม่: ' + org,
-      (isNew ? 'มีใบสมัครใหม่' : 'มีการแก้ไขใบสมัคร') + '\n\nหน่วยงาน: ' + org + '\nประเภท: ' + type + '\nจังหวัด: ' + prov +
+    MailApp.sendEmail(to, '[' + BOT_NAME + '] ใบสมัครใหม่' + (person ? ' (แชตส่วนตัว)' : '') + ': ' + (person ? name + ' · ' : '') + org,
+      (isNew ? 'มีใบสมัครใหม่' : 'มีการแก้ไขใบสมัคร') + '\n\nใช้งานแบบ: ' + (person ? 'แชตส่วนตัว (รายบุคคล)' : 'กลุ่ม LINE') + '\nหน่วยงาน: ' + org + '\nประเภท: ' + type + '\nจังหวัด: ' + prov +
       '\nผู้ติดต่อ: ' + name + ' (' + tel + ')\n\nอนุมัติได้ที่ระบบหลังบ้าน (admin.html) หรือเปลี่ยนคอลัมน์ "สถานะ" ในชีทเป็น "เปิดใช้"\n' + url);
   } catch (err) { console.error('ส่งอีเมลแจ้งเตือนไม่ได้: ' + err); }
 }
 
-/** ข้อมูลสาธารณะสำหรับหน้าเว็บ: ตัวเลขสรุป + รายชื่อหน่วยงาน (ไม่มีรหัสกลุ่ม ชื่อผู้ติดต่อ หรือเบอร์โทร) */
+/** ข้อมูลสาธารณะสำหรับหน้าเว็บ: ตัวเลขสรุป + รายชื่อหน่วยงาน (ไม่มีรหัสกลุ่ม ชื่อผู้ติดต่อ เบอร์โทร และไม่รวมผู้ใช้รายบุคคล) */
 function publicData_() {
   var cache = CacheService.getScriptCache(), s = cache.get('pub');
   if (s) return JSON.parse(s);
@@ -179,7 +189,7 @@ function publicData_() {
   ORG_TYPES.forEach(function (t) { byType[t] = { total: 0, active: 0, pending: 0 }; });
   rs.forEach(function (r) {
     var st = String(r.v[2]).trim(), org = String(r.v[4]).trim();
-    if (!org || st === ST_OFF) return;
+    if (!org || st === ST_OFF || isUserId_(r.v[1])) return;
     var type = String(r.v[3]).trim(), prov = String(r.v[5]).trim(), isA = st === ST_ACTIVE;
     list.push({ org: org, type: type, province: prov, district: String(r.v[6]).trim(), status: isA ? 'active' : 'pending' });
     if (isA) active++; else pending++;
@@ -489,13 +499,15 @@ function handleEvent_(ev) {
     return reply_(ev.replyToken, registerMessages_(gid, true));
   }
 
-  var cmd = null;
-  if (ev.type === 'message' && ev.message && ev.message.type === 'text') {
+  var cmd = null, isDm = !gid && !!uid;
+  if (ev.type === 'follow') {  // แอดเพื่อน หรือปลดบล็อก: ส่งเมนูให้แตะเลือกได้เลย (ถ้ายังไม่อนุมัติ จะได้การ์ดขอใช้งาน)
+    cmd = { cmd: 'menu', arg: '', hello: true };
+  } else if (ev.type === 'message' && ev.message && ev.message.type === 'text') {
     cmd = parseCommand_(ev.message.text);
     if (!cmd) { dbgEv.result = 'ไม่ใช่คำสั่ง (ไม่ขึ้นต้นด้วย /)'; return; }  // ไม่ตอบ ไม่บันทึกเนื้อหา
     dbgEv.cmd = cmd.cmd;
   } else if (ev.type === 'postback' && ev.postback && ev.postback.data) {
-    cmd = { cmd: 'pick', arg: ev.postback.data };
+    cmd = parsePostback_(ev.postback.data);
   } else {
     return;
   }
@@ -503,7 +515,8 @@ function handleEvent_(ev) {
   if (cmd.cmd === 'groupid') {  // อนุญาตเสมอ เพื่อใช้ตอนตั้งค่า
     return reply_(ev.replyToken, [text_(gid ? 'groupId ของกลุ่มนี้:\n' + gid : 'userId ของคุณ:\n' + uid)]);
   }
-  if (cmd.cmd === 'register') return reply_(ev.replyToken, registerMessages_(gid, false));
+  if (cmd.cmd === 'register') return reply_(ev.replyToken, registerMessages_(gid, false, uid));
+  if (isDm && !isAllowed_('', uid)) { dbgEv.result = 'แชตส่วนตัวยังไม่ได้รับอนุมัติ'; return reply_(ev.replyToken, registerMessages_('', false, uid)); }
   if (!isAllowed_(gid, uid)) { dbgEv.result = 'ไม่อยู่ในรายการอนุญาต (เงียบ)'; return; }  // กลุ่มที่ไม่ได้รับอนุญาต: เงียบ
 
   var m;
@@ -512,12 +525,30 @@ function handleEvent_(ev) {
     console.error('manifest error: ' + err);
     return reply_(ev.replyToken, [text_('โหลดข้อมูลเกณฑ์ไม่ได้ในขณะนี้ ลองใหม่อีกครั้ง')]);
   }
-  reply_(ev.replyToken, buildReply_(cmd, m));
+  var msgs = buildReply_(cmd, m);
+  if (cmd.hello) msgs.unshift(text_('👋 สวัสดีครับ ' + BOT_NAME + ' พร้อมใช้งานแล้ว แตะเลือกหมวดแล้วเลือกโรคได้เลย ไม่ต้องพิมพ์ครับ'));
+  reply_(ev.replyToken, isDm ? withMenuButtons_(msgs, cmd, m) : msgs);
+}
+
+/** การ์ดขอใช้งานในแชตส่วนตัว (รายบุคคล ใช้ทะเบียนเดียวกับกลุ่ม) */
+function personMessages_(uid) {
+  if (!uid) return [];
+  var ready = [regCard_('เปิดใช้งานแล้ว', '#E8F7EE', '#067A37', 'บัญชีนี้ดูเกณฑ์ในแชตส่วนตัวได้แล้ว', 'แตะปุ่มด้านล่างเพื่อเลือกหมวดและโรค', '', '', true, true)];
+  if (isAllowed_('', uid)) return ready;
+  var row;
+  try { row = upsertPending_(uid); } catch (err) { console.error('upsertPending error: ' + err); row = null; }
+  if (!row) return [text_('ระบบขอใช้งานยังไม่พร้อม กรุณาลองใหม่อีกครั้งภายหลังครับ')];
+  if (row.status === ST_ACTIVE) { clearCache_(); return ready; }  // เพิ่งอนุมัติในชีท แต่แคชยังเป็นค่าเก่า
+  if (row.status === ST_OFF) return [text_('บัญชีนี้ยังไม่ได้รับอนุญาตให้ใช้ในแชตส่วนตัว หากต้องการใช้งาน กรุณาติดต่อผู้ดูแลครับ')];
+  if (row.org) return [regCard_('รอตรวจสอบ', '#FFF4D6', '#7A5300', 'ได้รับคำขอใช้งานของคุณแล้ว',
+    'ผู้ดูแลกำลังตรวจสอบ แตะ “เช็กสถานะ” ได้ทุกเมื่อ ถ้าอนุมัติแล้วเมนูเลือกโรคจะขึ้นทันที', 'แก้ไขคำขอ', regLink_(uid), false, true)];
+  return [regCard_(BOT_NAME + ' · บอทเกณฑ์สอบสวนโรค', '#E8F7EE', '#067A37', 'สวัสดีครับ ขอเปิดใช้งานก่อนนะครับ',
+    'กรอกข้อมูลสั้นๆ ครั้งเดียว เมื่อผู้ดูแลอนุมัติแล้ว แตะเลือกโรคดูเกณฑ์ได้เลย ไม่ต้องพิมพ์', 'ขอใช้งาน', regLink_(uid), true, true)];
 }
 
 /** ข้อความแนะนำการลงทะเบียน (ตอนบอทเข้ากลุ่ม หรือเมื่อพิมพ์ /ขอใช้) */
-function registerMessages_(gid, fromJoin) {
-  if (!gid) return [text_('คำสั่งนี้ใช้ในกลุ่ม LINE ที่ต้องการเปิดใช้บอทนะครับ 🙂')];
+function registerMessages_(gid, fromJoin, uid) {
+  if (!gid) return personMessages_(uid);
   if (!fromJoin && isAllowed_(gid, '')) return [text_('✅ กลุ่มนี้เปิดใช้งานแล้วครับ พิมพ์ /ชื่อโรค ได้เลย เช่น /หัด')];
   var row;
   try { row = upsertPending_(gid); } catch (err) { console.error('upsertPending error: ' + err); row = null; }
@@ -532,8 +563,14 @@ function registerMessages_(gid, fromJoin) {
     'กรุณาลงทะเบียน แล้วผู้ดูแลจะตรวจสอบและเปิดระบบให้ ครับ', 'ลงทะเบียนเลย', link, true)];
 }
 
-/** การ์ด Flex มีปุ่มลงทะเบียน (altText มีลิงก์ไว้สำหรับเครื่องที่แสดงการ์ดไม่ได้) */
-function regCard_(head, headBg, headColor, title, desc, btnLabel, link, primary) {
+/** การ์ด Flex มีปุ่มลงทะเบียน (altText มีลิงก์ไว้สำหรับเครื่องที่แสดงการ์ดไม่ได้) person = การ์ดในแชตส่วนตัว มีปุ่มเปิดเมนู/เช็กสถานะ */
+function regCard_(head, headBg, headColor, title, desc, btnLabel, link, primary, person) {
+  var foot = [];
+  if (link) foot.push({ type: 'button', style: primary ? 'primary' : 'secondary', color: primary ? '#06C755' : undefined,
+    action: { type: 'uri', label: btnLabel, uri: link } });
+  if (person) foot.push({ type: 'button', style: link ? 'link' : 'primary', color: link ? undefined : '#06C755',
+    action: { type: 'postback', label: link ? 'เช็กสถานะ' : 'เลือกโรค', data: 'menu', displayText: link ? 'เช็กสถานะ' : 'เลือกโรค' } });
+  else foot.push({ type: 'text', text: 'พิมพ์ /ขอใช้ เพื่อรับการ์ดนี้อีกครั้ง', size: 'xs', color: '#8A9590', align: 'center', margin: 'md' });
   return {
     type: 'flex',
     altText: trunc_(title + '\n' + desc + '\n' + link, 390),
@@ -544,10 +581,7 @@ function regCard_(head, headBg, headColor, title, desc, btnLabel, link, primary)
       body: { type: 'box', layout: 'vertical', spacing: 'sm',
         contents: [{ type: 'text', text: title, weight: 'bold', wrap: true },
           { type: 'text', text: desc, color: '#5B6762', size: 'sm', wrap: true }] },
-      footer: { type: 'box', layout: 'vertical', spacing: 'sm',
-        contents: [{ type: 'button', style: primary ? 'primary' : 'secondary', color: primary ? '#06C755' : undefined,
-          action: { type: 'uri', label: btnLabel, uri: link } },
-          { type: 'text', text: 'พิมพ์ /ขอใช้ เพื่อรับการ์ดนี้อีกครั้ง', size: 'xs', color: '#8A9590', align: 'center', margin: 'md' }] }
+      footer: { type: 'box', layout: 'vertical', spacing: 'sm', contents: foot }
     }
   };
 }
@@ -569,6 +603,7 @@ function parseCommand_(raw) {
   var table = {
     'groupid': 'groupid', 'group': 'groupid', 'รหัสกลุ่ม': 'groupid',
     'รายชื่อโรค': 'list', 'รายชื่อ': 'list', 'list': 'list',
+    'เมนู': 'menu', 'menu': 'menu',
     'เวอร์ชัน': 'version', 'เวอร์ชั่น': 'version', 'version': 'version', 'ver': 'version', 'สถานะ': 'version',
     'รีโหลด': 'reload', 'reload': 'reload',
     'ขอใช้': 'register', 'ลงทะเบียน': 'register', 'สมัคร': 'register', 'register': 'register',
@@ -576,6 +611,12 @@ function parseCommand_(raw) {
   };
   if (table[head]) return { cmd: table[head], arg: rest };
   return { cmd: 'search', arg: arg };
+}
+
+/** ข้อมูลจากปุ่ม: menu | help | cat=<ลำดับหมวด>&v=<ฉบับ> | id=<โรค>&v=<ฉบับ> */
+function parsePostback_(data) {
+  if (data === 'menu' || data === 'help') return { cmd: data, arg: '' };
+  return { cmd: /^cat=/.test(data) ? 'cat' : 'pick', arg: data };
 }
 
 // ---------------------------------------------------------------- ค้นหา
@@ -654,6 +695,7 @@ function buildReply_(cmd, m) {
     case 'help':
       return [text_('📖 วิธีใช้ ' + BOT_NAME + ' (ฉบับ ' + m.label + ')\n\n' +
         '🔎 /ชื่อโรค เช่น /หัด /ไข้เลือดออก /PM2.5\n' +
+        '🗂️ /เมนู แตะเลือกหมวดและโรค ไม่ต้องพิมพ์ชื่อ\n' +
         '📋 /รายชื่อโรค ดูโรคทั้งหมด\n' +
         '🗓️ /เวอร์ชัน ดูฉบับที่ใช้อยู่\n\n' +
         'บอทตอบเฉพาะข้อความที่ขึ้นต้นด้วย / ส่วนข้อความคุยทั่วไปบอทไม่อ่านนะครับ 🙂')];
@@ -664,6 +706,10 @@ function buildReply_(cmd, m) {
       return [text_('🔄 โหลดข้อมูลใหม่แล้ว ฉบับ ' + m.label + ' (' + m.records.length + ' รายการ)')];
     case 'list':
       return listMessages_(m);
+    case 'menu':
+      return [menuMessage_(m)];
+    case 'cat':
+      return [catMessage_(cmd.arg, m)];
     case 'pick':
       return pickReply_(cmd.arg, m);
     default:
@@ -730,6 +776,98 @@ function listMessages_(m) {
   });
   chunks.push(cur + '\n💡 พิมพ์ /ชื่อโรค เพื่อดูเกณฑ์ เช่น /หัด');
   return chunks.slice(0, 5).map(text_);
+}
+
+// ---------------------------------------------------------------- เมนูแตะเลือก (หมวด > โรค)
+function categories_(m) {
+  var seen = {}, out = [];
+  m.records.forEach(function (r) {
+    var c = r.category || 'อื่นๆ';
+    if (!seen[c]) { seen[c] = { name: c, records: [] }; out.push(seen[c]); }
+    seen[c].records.push(r);
+  });
+  return out;
+}
+
+function pickData_(r, m) { return 'id=' + r.id + '&v=' + m.version_id; }
+function catData_(i, m) { return 'cat=' + i + '&v=' + m.version_id; }
+
+/** การ์ดรายการแบบแตะได้ทั้งแถว rows: [{icon, label, note, data}] */
+function rowsCard_(title, sub, rows, footer) {
+  var body = [];
+  rows.forEach(function (x, i) {
+    if (i) body.push({ type: 'separator', color: '#E6ECE9' });
+    var cells = [{ type: 'text', text: x.icon, flex: 0, size: 'md' },
+      { type: 'text', text: x.label, wrap: true, size: 'md', color: '#14241C', flex: 1 }];
+    if (x.note) cells.push({ type: 'text', text: x.note, flex: 0, size: 'sm', color: '#6B7A73' });
+    cells.push({ type: 'text', text: '›', flex: 0, size: 'md', color: '#06A84A' });
+    body.push({ type: 'box', layout: 'horizontal', spacing: 'md', paddingTop: '12px', paddingBottom: '12px', alignItems: 'center',
+      action: { type: 'postback', data: x.data, displayText: trunc_(x.label, 100) }, contents: cells });
+  });
+  var bubble = {
+    type: 'bubble',
+    header: { type: 'box', layout: 'vertical', backgroundColor: '#E8F7EE', paddingAll: '14px',
+      contents: [{ type: 'text', text: title, weight: 'bold', color: '#067A37', size: 'lg', wrap: true },
+        { type: 'text', text: sub, color: '#3F6B52', size: 'sm', wrap: true }] },
+    body: { type: 'box', layout: 'vertical', paddingTop: '4px', paddingBottom: '4px', paddingStart: '16px', paddingEnd: '16px', contents: body }
+  };
+  if (footer) bubble.footer = footer;
+  return { type: 'flex', altText: trunc_(title + ' · ' + sub, 390), contents: bubble };
+}
+
+function menuMessage_(m) {
+  return rowsCard_('เลือกหมวดโรค', 'เกณฑ์สอบสวนโรค ฉบับ ' + m.label, categories_(m).map(function (c, i) {
+    return { icon: emojiForCat_(c.name), label: c.name, note: String(c.records.length), data: catData_(i, m) };
+  }));
+}
+
+function catMessage_(data, m) {
+  var p = String(data).match(/^cat=(\d+)&v=(.+)$/);
+  var c = p && p[2] === m.version_id ? categories_(m)[Number(p[1])] : null;
+  if (!c) return menuMessage_(m);  // เมนูเก่าจากฉบับก่อน: ส่งเมนูปัจจุบันแทน
+  return rowsCard_(emojiForCat_(c.name) + ' ' + c.name, 'แตะโรคเพื่อดูภาพเกณฑ์', c.records.map(function (r) {
+    return { icon: emojiFor_(r), label: r.short + (r.status === 'cancelled' ? ' (ยกเลิก)' : ''), data: pickData_(r, m) };
+  }), { type: 'box', layout: 'vertical', contents: [{ type: 'button', style: 'secondary', height: 'sm',
+    action: { type: 'postback', label: 'ดูหมวดทั้งหมด', data: 'menu', displayText: 'ดูหมวดทั้งหมด' } }] });
+}
+
+/** แชตส่วนตัว: ติดปุ่มลัดใต้คำตอบ ให้เลือกโรคต่อได้โดยไม่ต้องพิมพ์ */
+function withMenuButtons_(msgs, cmd, m) {
+  var last = msgs[msgs.length - 1];
+  if (!last || last.quickReply || cmd.cmd === 'menu' || cmd.cmd === 'cat') return msgs;
+  function btn(label, data) { return { type: 'action', action: { type: 'postback', label: label, data: data, displayText: label } }; }
+  var items = [btn('🗂️ เลือกหมวดโรค', 'menu')];
+  var id = cmd.cmd === 'pick' && (String(cmd.arg).match(/^id=(\d+)/) || [])[1];
+  if (id) categories_(m).forEach(function (c, i) {
+    if (c.records.some(function (r) { return String(r.id) === id; })) items.unshift(btn('↩️ โรคอื่นในหมวดนี้', catData_(i, m)));
+  });
+  last.quickReply = { items: items };
+  return msgs;
+}
+
+/** รันครั้งเดียวใน editor (หรือรันซ้ำเมื่อเปลี่ยนภาพ): ติดตั้งเมนูล่างจอสำหรับแชตส่วนตัว (LINE ไม่แสดงเมนูนี้ในกลุ่ม) */
+function setupRichMenu() {
+  var auth = { Authorization: 'Bearer ' + prop_('LINE_TOKEN') };
+  function call(method, url, opt) {
+    opt = opt || {}; opt.method = method; opt.headers = auth; opt.muteHttpExceptions = true;
+    var r = UrlFetchApp.fetch(url, opt);
+    if (r.getResponseCode() !== 200) throw new Error('LINE ' + r.getResponseCode() + ': ' + r.getContentText());
+    return JSON.parse(r.getContentText() || '{}');
+  }
+  var img = UrlFetchApp.fetch(baseUrl_() + 'img/richmenu.png?t=' + new Date().getTime(), { muteHttpExceptions: true });
+  if (img.getResponseCode() !== 200) throw new Error('โหลดภาพเมนูไม่ได้ HTTP ' + img.getResponseCode());
+  var api = 'https://api.line.me/v2/bot/', p = PropertiesService.getScriptProperties(), old = p.getProperty('RICHMENU_ID');
+  var id = call('post', api + 'richmenu', { contentType: 'application/json', payload: JSON.stringify({
+    size: { width: 2500, height: 843 }, selected: true, name: BOT_NAME + ' เมนูหลัก', chatBarText: 'เมนู',
+    areas: [
+      { bounds: { x: 0, y: 0, width: 1700, height: 843 }, action: { type: 'postback', data: 'menu', displayText: 'เลือกโรค' } },
+      { bounds: { x: 1700, y: 0, width: 800, height: 843 }, action: { type: 'postback', data: 'help', displayText: 'วิธีใช้' } }
+    ] }) }).richMenuId;
+  call('post', 'https://api-data.line.me/v2/bot/richmenu/' + id + '/content', { contentType: 'image/png', payload: img.getContent() });
+  call('post', api + 'user/all/richmenu/' + id);
+  p.setProperty('RICHMENU_ID', id);
+  if (old) { try { call('delete', api + 'richmenu/' + old); } catch (err) { console.log('ลบเมนูเก่าไม่ได้ (ไม่กระทบการใช้งาน): ' + err); } }
+  console.log('ติดตั้งเมนูล่างจอแล้ว ปิดแล้วเปิดแชตกับบอทใหม่เพื่อดูเมนู');
 }
 
 // ---------------------------------------------------------------- manifest + ตัวนับ + ส่งตอบ

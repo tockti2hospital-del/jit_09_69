@@ -23,7 +23,7 @@
   </div>
 
   <form class="wiz glass" id="form" hidden novalidate>
-    <h2 style="font-size:26px">ลงทะเบียนใช้งานกลุ่ม LINE</h2>
+    <h2 style="font-size:26px" id="regTitle">ลงทะเบียนใช้งานกลุ่ม LINE</h2>
     <p style="color:var(--mu);margin-top:4px" id="stepName">ขั้นที่ 1 จาก 3 · หน่วยงาน</p>
     <div class="prog" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
     <div class="hp" aria-hidden="true"><label>website <input name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -43,12 +43,12 @@
         <div class="f"><label for="position">ตำแหน่ง</label><input id="position" name="position" type="text" maxlength="80"></div>
       </div>
       <div class="f"><label for="contact">เบอร์โทร หรือ LINE ID</label><input id="contact" name="contact" type="text" maxlength="60" autocomplete="tel"><div class="h">ใช้เพื่อประสานงานเมื่อมีปัญหาเท่านั้น ไม่แสดงในหน้าเว็บ</div><div class="er" hidden></div></div>
-      <div class="f"><label for="size">จำนวนสมาชิกในกลุ่มโดยประมาณ <span style="font-weight:400;color:var(--mu)">(ถ้าทราบ)</span></label><input id="size" name="size" type="number" inputmode="numeric" min="1" max="500"></div>
+      <div class="f" id="sizeF"><label for="size">จำนวนสมาชิกในกลุ่มโดยประมาณ <span style="font-weight:400;color:var(--mu)">(ถ้าทราบ)</span></label><input id="size" name="size" type="number" inputmode="numeric" min="1" max="500"></div>
     </div>
 
     <div class="step-pane" data-s="2" hidden>
       <div class="sum" id="sum"></div>
-      <label class="chk"><input type="checkbox" id="consent" name="consent"><span>ยินยอมให้แสดงชื่อหน่วยงาน ประเภท จังหวัด และสถานะ ในรายชื่อสาธารณะ และเก็บข้อมูลติดต่อไว้เพื่อการประสานงาน</span></label>
+      <label class="chk"><input type="checkbox" id="consent" name="consent"><span id="consentTx">ยินยอมให้แสดงชื่อหน่วยงาน ประเภท จังหวัด และสถานะ ในรายชื่อสาธารณะ และเก็บข้อมูลติดต่อไว้เพื่อการประสานงาน</span></label>
       <div class="er" id="consentEr" hidden style="margin-top:8px"></div>
     </div>
 
@@ -59,12 +59,12 @@
   <div class="wiz glass done" id="done" hidden>
     <div class="ok"><i data-i="check"></i></div>
     <h2 style="font-size:26px">ส่งใบสมัครเรียบร้อย</h2>
-    <p style="color:var(--mu);margin:10px 0 20px">ผู้ดูแลจะตรวจสอบและเปิดใช้งานให้ เมื่อเปิดแล้วกลับไปที่กลุ่ม LINE แล้วพิมพ์ <code>/หัด</code> เพื่อทดลองได้เลย</p>
-    <a class="btn primary" href="./#/orgs">ดูสถานะในรายชื่อหน่วยงาน</a>
+    <p style="color:var(--mu);margin:10px 0 20px" id="doneTx">ผู้ดูแลจะตรวจสอบและเปิดใช้งานให้ เมื่อเปิดแล้วกลับไปที่กลุ่ม LINE แล้วพิมพ์ <code>/หัด</code> เพื่อทดลองได้เลย</p>
+    <a class="btn primary" id="doneLink" href="./#/orgs">ดูสถานะในรายชื่อหน่วยงาน</a>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
-<script src="reg.js"></script>
+<script src="reg.js?v=2.3.0"></script>
 </body>
 </html>
