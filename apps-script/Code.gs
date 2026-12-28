@@ -15,6 +15,7 @@
  *
  * วิธีอนุมัติ: ระบบหลังบ้าน admin.html หรือเปิด Google Sheet > คอลัมน์ "สถานะ" > เลือก "เปิดใช้"
  *
+ * เวอร์ชัน 2.4.0 (28 ธ.ค. 2569): เดาชื่อโรคที่พิมพ์ผิด (มั่นใจส่งภาพเลย ไม่ชัดมีปุ่มให้เลือก)
  * เวอร์ชัน 2.2.1 (20 ธ.ค. 2569): ล็อกอินหลังบ้านด้วยอีเมล + รหัสผ่าน
  * เวอร์ชัน 2.2.0 (19 ธ.ค. 2569): ระบบหลังบ้าน (จัดการหน่วยงาน) + แท็บ "อัปเดตรายโรค" + ชื่อ CDC@Criteria
  */
@@ -22,7 +23,7 @@
 var MANIFEST_TTL_SEC = 300;
 var MAX_QUICK_REPLIES = 13;
 var BOT_NAME = 'CDC@Criteria';
-var CODE_VERSION = '2.2.1';
+var CODE_VERSION = '2.4.0';
 
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
 function out_(s) { return ContentService.createTextOutput(s); }
@@ -587,12 +588,13 @@ function norm_(s) {
 
 function prepare_(m) {
   m.records.forEach(function (r) {
-    var seen = {}, list = [];
+    var seen = {}, list = [], raw = [];
     r.aliases.concat([r.short]).forEach(function (a) {
       var n = norm_(a);
-      if (n && !seen[n]) { seen[n] = 1; list.push(n); }
+      if (n && !seen[n]) { seen[n] = 1; list.push(n); raw.push(String(a).trim()); }
     });
     r._n = list;
+    r._raw = raw;  // ชื่อเต็มก่อนตัดช่องว่าง (ลำดับตรงกับ _n) ใช้แสดงบนปุ่ม
   });
   return m;
 }
@@ -620,7 +622,110 @@ function search_(m, query) {
   var recs = ids.filter(function (k) {
     return best[k].t === bestTier && (bestTier !== 0 || best[k].len === bestLen);
   }).map(function (k) { return best[k].r; }).sort(function (a, b) { return a.id - b.id; });
-  return { tier: bestTier, records: recs };
+  return { tier: bestTier, records: recs, len: bestLen };
+}
+
+// ---------------------------------------------------------------- เดาชื่อโรคที่พิมพ์ผิด
+// คิด "ระยะห่าง" ระหว่างคำที่พิมพ์กับชื่อเรียกทุกชื่อ: ผิดแบบเสียงใกล้กัน (วรรณยุกต์ ส/ศ/ษ ร/ล สระสั้น/ยาว) นับน้อยกว่าผิดคนละตัว
+var GUESS_MAX = 4;            // จำนวนปุ่มสูงสุดเมื่อไม่แน่ใจ
+var GUESS_SURE = 0.2;         // สัดส่วนที่ผิดได้ไม่เกินนี้ จึงส่งภาพเลย
+var GUESS_MAYBE = 0.34;       // สัดส่วนที่ผิดได้ไม่เกินนี้ จึงเสนอเป็นปุ่ม
+var GUESS_GAP = 0.7;          // ต้องใกล้กว่าโรคอันดับสองอย่างน้อยเท่านี้ จึงส่งภาพเลย
+var TH_MARK = /[\u0e47-\u0e4c]/;   // ็ ่ ้ ๊ ๋ ์
+var TH_VOWEL = /[\u0e30-\u0e3a]/;  // ะ ั า ำ ิ ี ึ ื ุ ู
+var ALIKE = (function () {
+  var map = {};
+  ['สศษซ', 'นณ', 'ยญ', 'ดฎ', 'ตฏ', 'ทธฑฒฐถ', 'พภผ', 'คฆข', 'รลฬ', 'ฟฝ', 'บป', 'ชฉฌ', 'ิี', 'ึื', 'ุู', 'ะาั', 'เแ', 'ไใ',
+    'aeiouy', 'ck', 'sz', 'fv'].forEach(function (g) {
+    g.split('').forEach(function (a) { g.split('').forEach(function (b) { map[a + b] = 1; }); });
+  });
+  return map;
+})();
+
+function fold_(n) { return n.replace(/[ก-ฮ][ิุ]?์/g, ''); }  // ตัดตัวการันต์ (ไม่ออกเสียง)
+function digits_(n) { return n.replace(/\D/g, ''); }
+function coreLen_(n) { return n.replace(/[\u0e47-\u0e4c]/g, '').length; }
+
+function gapCosts_(s) {  // ค่าของการเกินหรือขาดตัวอักษรแต่ละตัว
+  return s.split('').map(function (c, i) {
+    if (TH_MARK.test(c)) return 0.25;
+    if (i > 0 && s.charAt(i - 1) === c) return 0.4;
+    return TH_VOWEL.test(c) ? 0.6 : 1;
+  });
+}
+function subCost_(a, b) {
+  if (a === b) return 0;
+  if (ALIKE[a + b]) return 0.4;
+  return TH_MARK.test(a) && TH_MARK.test(b) ? 0.25 : 1;
+}
+/** เตรียมคำไว้เทียบ */
+function word_(n) {
+  var s = fold_(n);
+  return { s: s, gap: gapCosts_(s), len: coreLen_(s) };
+}
+/** ระยะห่างของสองคำจาก word_() (รวมกรณีพิมพ์สลับตัวติดกัน) เลิกคิดเมื่อเกิน max แล้วคืน Infinity */
+function dist_(wa, wb, max) {
+  var a = wa.s, b = wb.s, ga = wa.gap, gb = wb.gap, prev2 = null, prev = [0], cur, i, j;
+  for (j = 1; j <= b.length; j++) prev[j] = prev[j - 1] + gb[j - 1];
+  for (i = 1; i <= a.length; i++) {
+    cur = [prev[0] + ga[i - 1]];
+    var low = cur[0];
+    for (j = 1; j <= b.length; j++) {
+      var v = Math.min(prev[j] + ga[i - 1], cur[j - 1] + gb[j - 1], prev[j - 1] + subCost_(a.charAt(i - 1), b.charAt(j - 1)));
+      if (i > 1 && j > 1 && a.charAt(i - 1) === b.charAt(j - 2) && a.charAt(i - 2) === b.charAt(j - 1)) v = Math.min(v, prev2[j - 2] + 0.6);
+      cur[j] = v;
+      if (v < low) low = v;
+    }
+    if (low > max + 1) return Infinity;
+    prev2 = prev; prev = cur;
+  }
+  return prev[b.length] <= max ? prev[b.length] : Infinity;
+}
+
+/** คืนโรคที่ชื่อใกล้คำที่พิมพ์ เรียงใกล้สุดก่อน [{r, name, d, ratio, len}] (minLen = พิจารณาเฉพาะชื่อที่ยาวกว่านี้) */
+function near_(m, query, minLen) {
+  var q = norm_(query).slice(0, 60), forms = [q], out = [];
+  if (/^(โรค|ไข้)./.test(q)) forms.push(q.slice(3));
+  // ตัวเลขต้องตรงกัน (h1n1 ไม่ใช่ h5n1) เว้นแต่ชื่อนั้นไม่มีตัวเลขเลย
+  forms = forms.map(function (f) {
+    var noNum = f.replace(/\d/g, '');
+    return { num: digits_(f), full: word_(f), plain: noNum.length >= 4 ? word_(noNum) : null };
+  });
+  m.records.forEach(function (r) {
+    var best = null;
+    r._n.forEach(function (a, k) {
+      if (a.length <= (minLen || 0)) return;
+      var num = digits_(a), y = word_(a);
+      forms.forEach(function (f) {
+        var x = f.num === num ? f.full : (num ? null : f.plain);
+        if (!x || Math.min(x.len, y.len) < 2) return;
+        var len = Math.max(x.len, y.len), max = len * GUESS_MAYBE;
+        if (Math.abs(x.len - y.len) > max * 2.5) return;  // ความยาวต่างกันมาก (ตัวที่ขาดมีค่าอย่างน้อย 0.4)
+        var d = dist_(x, y, max);
+        if (d < (best ? best.d : Infinity)) best = { r: r, name: r._raw[k], d: d, ratio: d / len, len: len };
+      });
+    });
+    if (best) out.push(best);
+  });
+  return out.sort(function (a, b) { return (a.d - b.d) || (a.r.id - b.r.id); });
+}
+
+/** คืน {sure: true/false, items} ; sure = มั่นใจพอที่จะส่งภาพเลย */
+function guess_(m, query, minLen) {
+  var c = near_(m, query, minLen), b = c[0];
+  if (!b) return { sure: false, items: [] };
+  // ชื่อสั้นหรือตัวย่ออังกฤษ ผิดตัวเดียวก็เป็นคนละโรคได้ จึงให้เลือกเองเสมอ
+  var longEnough = b.len >= (/^[\x00-\x7f]+$/.test(norm_(query)) ? 6 : 4);
+  var sure = longEnough && b.ratio <= GUESS_SURE && (!c[1] || c[1].d - b.d >= GUESS_GAP);
+  return { sure: sure, items: c.filter(function (x) { return x.d <= b.d + 1; }).slice(0, GUESS_MAX) };
+}
+
+/** เจอชื่อโรคอยู่ในคำแล้ว (ยาว foundLen): เปลี่ยนใจเฉพาะเมื่อชื่อที่ยาวกว่าใกล้กว่าจริงๆ */
+function guessLonger_(m, query, foundLen) {
+  var none = { sure: false, items: [] }, q = norm_(query), extra = q.length - foundLen;
+  if (extra <= 3 && /^(โรค|ไข้)/.test(q)) return none;  // ส่วนที่เกินเป็นแค่คำว่า โรค/ไข้
+  var g = guess_(m, query, foundLen), b = g.items[0];
+  return b && b.ratio <= GUESS_SURE && b.d < extra ? g : none;
 }
 
 // ---------------------------------------------------------------- อีโมจิ
@@ -673,6 +778,12 @@ function buildReply_(cmd, m) {
 
 function searchReply_(query, m) {
   var res = search_(m, query);
+  // ไม่พบเลย หรือพบแค่ชื่อสั้นๆ ที่ซ่อนอยู่ในคำ (เช่น "หัดเยอรมัล" มีคำว่า "หัด") ให้ลองเดาจากชื่อที่ยาวกว่าก่อน
+  if (res.tier <= 0) {
+    var g = res.tier === 0 ? guessLonger_(m, query, res.len) : guess_(m, query, 0);
+    if (g.sure) return guessedMessages_(query, g.items[0], m);
+    if (g.items.length) return [guessMenu_(query, g.items, res.records, m)];
+  }
   if (res.records.length === 0) {
     return [text_('🤔 ไม่พบโรค “' + trunc_(query, 40) + '” ลองพิมพ์ชื่ออื่น หรือ /รายชื่อโรค ดูนะครับ')];
   }
@@ -686,6 +797,32 @@ function searchReply_(query, m) {
     })
   };
   return [msg];
+}
+
+/** มั่นใจ: ส่งภาพเลย พร้อมบอกว่าบอทเข้าใจว่าเป็นโรคอะไร */
+function guessedMessages_(query, item, m) {
+  var msgs = recordMessages_(item.r, m);
+  msgs[0].text = '💡 “' + trunc_(query, 40) + '” บอทเข้าใจว่าหมายถึง “' + trunc_(item.name, 60) + '”\n(ถ้าไม่ใช่ ลองพิมพ์ใหม่ หรือดู /รายชื่อโรค)\n\n' + msgs[0].text;
+  return msgs;
+}
+
+/** ไม่แน่ใจ: ให้เลือกจากปุ่ม (extra = โรคที่ค้นเจอแบบเดิม ใส่ต่อท้าย) */
+function guessMenu_(query, items, extra, m) {
+  var opts = items.map(function (x) { return { r: x.r, name: x.name }; });
+  extra.forEach(function (r) {
+    if (!opts.some(function (o) { return o.r.id === r.id; })) opts.push({ r: r, name: r.short });
+  });
+  var count = {};
+  opts.forEach(function (o) { count[o.name] = (count[o.name] || 0) + 1; });
+  opts.forEach(function (o) { if (count[o.name] > 1) o.name = o.r.short; });  // ชื่อเรียกซ้ำกันสองโรค ใช้ชื่อหลักแทน
+  var msg = text_('🤔 ไม่พบ “' + trunc_(query, 40) + '” หมายถึงโรคไหนครับ 👇 กดเลือกได้เลย\n' +
+    opts.slice(0, MAX_QUICK_REPLIES).map(function (o) { return '• ' + o.name; }).join('\n') + '\n(ถ้าไม่มี ดู /รายชื่อโรค)');
+  msg.quickReply = {
+    items: opts.slice(0, MAX_QUICK_REPLIES).map(function (o) {
+      return { type: 'action', action: { type: 'postback', label: trunc_(emojiFor_(o.r) + ' ' + o.name, 20), data: 'id=' + o.r.id + '&v=' + m.version_id, displayText: trunc_(o.name, 100) } };
+    })
+  };
+  return msg;
 }
 
 function pickReply_(data, m) {
