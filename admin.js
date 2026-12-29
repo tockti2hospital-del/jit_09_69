@@ -6,6 +6,7 @@
   var KEY = 'cdc_admin_token';
   var ST = { p: 'รอตรวจสอบ', a: 'เปิดใช้', o: 'ปิด' };
   var token = '', ITEMS = [], META = {}, filter = 'all', editing = null;
+  var target = decodeURIComponent((location.hash.match(/^#a=([\w%-]+)$/) || [])[1] || '');  // มาจากปุ่มในแจ้งเตือน LINE
 
   document.querySelectorAll('.brandName').forEach(function (e) { e.textContent = C.botName || e.textContent; });
   try { token = sessionStorage.getItem(KEY) || ''; } catch (e) {}
@@ -54,14 +55,28 @@
       if (!d.ok) { $('list').replaceChildren(el('li', { className: 'empty2', textContent: d.message || 'โหลดไม่สำเร็จ' })); return; }
       ITEMS = d.items || []; META = d;
       $('lastLoad').textContent = 'โหลดล่าสุด ' + d.at + ' · โค้ดบอท v' + (d.version || '?');
-      render(); setBadge();
+      render(); setBadge(); goTarget();
     }).catch(function (e) {
       if (e.message !== 'auth') $('list').replaceChildren(el('li', { className: 'empty2', textContent: 'เชื่อมต่อไม่ได้ ลองกด “โหลดใหม่”' }));
     });
   }
+  /** เลื่อนไปที่ใบสมัครที่กดมาจากแจ้งเตือน LINE (ครั้งเดียว) */
+  function goTarget() {
+    if (!target) return;
+    var gid = target; target = ''; history.replaceState(null, '', location.pathname + location.search);
+    filter = 'all'; $('q').value = ''; render();
+    var li = Array.prototype.filter.call($('list').children, function (x) { return x.dataset.gid === gid; })[0];
+    if (!li) { toast('ไม่พบใบสมัครนี้ อาจถูกลบไปแล้ว'); return; }
+    li.classList.add('hit'); li.scrollIntoView({ block: 'center' });
+  }
+  window.addEventListener('hashchange', function () {
+    var m = location.hash.match(/^#a=([\w%-]+)$/); if (!m) return;
+    target = decodeURIComponent(m[1]); if (token && !$('app').hidden) load();
+  });
   $('reloadBtn').addEventListener('click', load);
   $('q').addEventListener('input', render);
 
+  function isPerson(it) { return /^U[0-9a-f]{32}$/.test(it.gid || ''); }  // userId = แชตส่วนตัว (รายบุคคล)
   function stClass(s) { return s === ST.a ? 'a' : s === ST.o ? 'o' : 'p'; }
   function chips() {
     var n = { all: ITEMS.length }; [ST.p, ST.a, ST.o].forEach(function (s) { n[s] = 0; });
@@ -81,7 +96,7 @@
     var list = ITEMS.filter(function (it) {
       if (filter !== 'all' && it.status !== filter) return false;
       if (!q) return true;
-      return norm([it.org, it.province, it.district, it.name, it.contact, it.gid, it.type, it.note].join(' ')).indexOf(q) >= 0;
+      return norm([it.org, it.province, it.district, it.name, it.contact, it.gid, it.type, it.note, isPerson(it) ? 'แชตส่วนตัว' : 'กลุ่ม'].join(' ')).indexOf(q) >= 0;
     });
     // รอตรวจสอบขึ้นก่อน แล้วเรียงเวลาใหม่ไปเก่า
     list.sort(function (a, b) {
@@ -93,12 +108,13 @@
   }
 
   function card(it) {
-    var li = el('li', { className: 'glass ait' });
+    var li = el('li', { className: 'glass ait' }); li.dataset.gid = it.gid;
     var top = el('div', { className: 'ah' },
-      el('div', { className: 'an', textContent: it.org || '(ยังไม่กรอกฟอร์ม)' }),
+      el('div', { className: 'an', textContent: (isPerson(it) ? '👤 ' + (it.name ? it.name + ' · ' : '') : '') + (it.org || '(ยังไม่กรอกฟอร์ม)') }),
       el('span', { className: 'st ' + stClass(it.status), textContent: it.status || ST.p }));
     var meta = el('div', { className: 'am' });
     var place = [it.type, [it.district ? 'อ.' + it.district : '', it.province ? 'จ.' + it.province : ''].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+    if (isPerson(it)) meta.append(el('div', { textContent: 'ขอใช้ในแชตส่วนตัว (รายบุคคล)' }));
     if (place) meta.append(el('div', { textContent: place }));
     if (it.name || it.contact) {
       var who = el('div'); who.append(el('b', { textContent: it.name || '-' }));
@@ -107,6 +123,7 @@
       if (it.size) who.append(' · สมาชิก ~' + it.size + ' คน');
       meta.append(who);
     }
+    if (META.notifyId === it.gid) meta.append(el('div', { textContent: '🔔 รับแจ้งเตือนใบสมัครใหม่ทาง LINE' }));
     if (it.note) meta.append(el('div', { textContent: 'หมายเหตุ: ' + it.note }));
     meta.append(el('div', { textContent: 'ยื่นเมื่อ ' + (it.time || '-') }));
     meta.append(el('div', { className: 'gid', textContent: it.gid }));
@@ -115,6 +132,8 @@
     if (it.status !== ST.a) acts.append(actBtn('เปิดใช้', 'primary', function () { quick(it, ST.a); }));
     if (it.status !== ST.o) acts.append(actBtn(it.status === ST.a ? 'ปิดการใช้งาน' : 'ไม่อนุมัติ (ปิด)', '', function () { quick(it, ST.o); }));
     if (it.status === ST.o) acts.append(actBtn('กลับเป็นรอตรวจสอบ', '', function () { quick(it, ST.p); }));
+    var isN = META.notifyId === it.gid;
+    if (isPerson(it) && (isN || it.status === ST.a)) acts.append(actBtn(isN ? '🔔 หยุดแจ้งเตือน LINE' : '🔔 รับแจ้งเตือน LINE', '', function () { return setNotify(it, !isN); }));
     acts.append(actBtn('แก้ไข', '', function () { openEdit(it); }));
     acts.append(actBtn('ลบ', 'danger', function () { del(it); }));
     li.append(top, meta, acts);
@@ -139,11 +158,17 @@
   }
   function quick(it, status) {
     var f = fields(it); f.status = status;
-    return save(it, f).then(function (ok) { if (ok) toast((it.org || 'กลุ่มนี้') + ' → ' + status); });
+    return save(it, f).then(function (ok) { if (ok) toast((isPerson(it) ? it.name || 'ผู้ใช้รายนี้' : it.org || 'กลุ่มนี้') + ' → ' + status); });
+  }
+  function setNotify(it, on) {
+    return api({ op: 'notify', gid: it.gid, on: on }).then(function (d) {
+      if (!d.ok) { toast(d.message || 'ตั้งค่าไม่สำเร็จ'); return; }
+      META.notifyId = d.notifyId; render(); toast(on ? 'ส่งข้อความทดสอบเข้า LINE แล้ว' : 'หยุดแจ้งเตือนใน LINE แล้ว');
+    }).catch(function (e) { if (e.message !== 'auth') toast('เชื่อมต่อไม่ได้ ลองใหม่'); });
   }
   function del(it) {
-    var name = it.org || it.gid;
-    if (!confirm('ลบ “' + name + '” ออกจากทะเบียน?\n\nลบแล้วกู้คืนไม่ได้ และกลุ่มนี้จะใช้บอทไม่ได้จนกว่าจะลงทะเบียนใหม่\n(ถ้าแค่ต้องการหยุดใช้ชั่วคราว ให้กด “ปิดการใช้งาน” แทน)')) return;
+    var name = (isPerson(it) && it.name) || it.org || it.gid;
+    if (!confirm('ลบ “' + name + '” ออกจากทะเบียน?\n\nลบแล้วกู้คืนไม่ได้ และ' + (isPerson(it) ? 'ผู้ใช้รายนี้' : 'กลุ่มนี้') + 'จะใช้บอทไม่ได้จนกว่าจะลงทะเบียนใหม่\n(ถ้าแค่ต้องการหยุดใช้ชั่วคราว ให้กด “ปิดการใช้งาน” แทน)')) return;
     return api({ op: 'delete', row: it.row, gid: it.gid }).then(function (d) {
       if (!d.ok) { toast(d.message || 'ลบไม่สำเร็จ'); load(); return; }
       toast('ลบ ' + name + ' แล้ว'); load();  // โหลดใหม่ เพราะเลขแถวในชีทเลื่อน
@@ -160,7 +185,7 @@
   }
   function openEdit(it) {
     editing = it; showMsg('editMsg', '');
-    $('eGid').textContent = 'รหัสกลุ่ม ' + it.gid + ' · แถว ' + it.row + ' ในชีท';
+    $('eGid').textContent = (isPerson(it) ? 'รหัสผู้ใช้ ' : 'รหัสกลุ่ม ') + it.gid + ' · แถว ' + it.row + ' ในชีท';
     fillSelect($('eStatus'), META.statuses || [ST.p, ST.a, ST.o], it.status);
     fillSelect($('eType'), META.orgTypes || [], it.type, '— ไม่ระบุ —');
     fillSelect($('eProv'), META.provinces || [], it.province, '— ไม่ระบุ —');

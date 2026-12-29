@@ -1,6 +1,6 @@
 /* เลขเวอร์ชันเว็บแอป: เปลี่ยนทุกครั้งที่ออกเวอร์ชันใหม่ */
-window.APP_VERSION = '2.2.2';
-window.APP_BUILD = '2026-12-20';
+window.APP_VERSION = '2.3.0';
+window.APP_BUILD = '2026-12-29';
 (function () {
   var C = window.CONFIG || {};
   var PAGES = ['home', 'orgs', 'criteria', 'start', 'help', 'updates'];
@@ -131,8 +131,10 @@ window.APP_BUILD = '2026-12-20';
 
   /* ---------- ค้นหาเกณฑ์ ---------- */
   function norm(s) { return String(s || '').toLowerCase().replace(/\u0e4d\u0e32/g, '\u0e33').replace(/[\s\u200b-\u200d\ufeff\-_.,;:()\/\\'"\u2019\u201c\u201d]/g, ''); }
-  function search(q) {
-    var n = norm(q); if (!n) return M.records.slice();
+  function search(q) { return find(q).records; }
+  /** tier: -1 ไม่พบ, 0 พบแค่ชื่อที่ซ่อนอยู่ในคำที่พิมพ์, 1-3 พบตรง */
+  function find(q) {
+    var n = norm(q); if (!n) return { tier: 3, len: 0, records: M.records.slice() };
     var best = [];
     M.records.forEach(function (r) {
       var t = -1, len = 0;
@@ -145,7 +147,17 @@ window.APP_BUILD = '2026-12-20';
     });
     var top = Math.max.apply(null, [-1].concat(best.map(function (b) { return b.t; })));
     var topLen = Math.max.apply(null, [0].concat(best.filter(function (b) { return b.t === 0; }).map(function (b) { return b.len; })));
-    return best.filter(function (b) { return b.t === top && (top !== 0 || b.len === topLen); }).map(function (b) { return b.r; });
+    return { tier: top, len: topLen, records: best.filter(function (b) { return b.t === top && (top !== 0 || b.len === topLen); }).map(function (b) { return b.r; }) };
+  }
+  /** ค้นหา ถ้าไม่พบตรงๆ ให้เดาจากชื่อที่ใกล้เคียง (guess.js) */
+  function searchOrGuess(q) {
+    var f = find(q);
+    if (f.tier > 0 || !window.GUESS) return { guessed: false, records: f.records };
+    var g = f.tier === 0 ? GUESS.longer(M, q, f.len) : GUESS.guess(M, q, 0);
+    if (!g.items.length) return { guessed: false, records: f.records };
+    var recs = (g.sure ? g.items.slice(0, 1) : g.items).map(function (x) { return x.r; });
+    if (!g.sure) f.records.forEach(function (r) { if (recs.indexOf(r) < 0) recs.push(r); });
+    return { guessed: true, records: recs };
   }
   var cat = 'all';
   /* อัปเดตรายโรคจากชีท: จับคู่ด้วยชื่อโรค */
@@ -178,8 +190,8 @@ window.APP_BUILD = '2026-12-20';
   }
 
   function renderCriteria() {
-    var q = $('q').value.trim(), found = search(q).filter(function (r) { return cat === 'all' || (r.category || 'อื่นๆ') === cat; }), box = $('results'); box.replaceChildren();
-    $('meta').textContent = q || cat !== 'all' ? (found.length ? 'พบ ' + found.length + ' รายการ' : '') : 'ทั้งหมด ' + M.records.length + ' รายการ · ฉบับ ' + M.label + ' · แตะชื่อโรคเพื่อดูภาพเกณฑ์';
+    var q = $('q').value.trim(), res = searchOrGuess(q), found = res.records.filter(function (r) { return cat === 'all' || (r.category || 'อื่นๆ') === cat; }), box = $('results'); box.replaceChildren();
+    $('meta').textContent = q || cat !== 'all' ? (found.length ? (res.guessed ? 'ไม่พบ “' + q + '” ตรงๆ อาจหมายถึงโรคนี้' : 'พบ ' + found.length + ' รายการ') : '') : 'ทั้งหมด ' + M.records.length + ' รายการ · ฉบับ ' + M.label + ' · แตะชื่อโรคเพื่อดูภาพเกณฑ์';
     if (!found.length) { box.append(el('li', { className: 'empty', textContent: 'ไม่พบโรค “' + q + '” ลองชื่ออื่นหรือชื่อภาษาอังกฤษ' })); return; }
     found.forEach(function (r, k) { box.append(row(r, k + 1)); });
   }
@@ -209,7 +221,10 @@ window.APP_BUILD = '2026-12-20';
   $('q').addEventListener('input', function () { if (M) renderCriteria(); });
 
   manifestP = fetch((C.manifestUrl || 'manifest.json') + '?t=' + Date.now()).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (m) {
-    M = m; M.base = m.path; M.records.forEach(function (r) { r._n = Array.from(new Set(r.aliases.concat([r.short]).map(norm).filter(Boolean))); });
+    M = m; M.base = m.path; M.records.forEach(function (r) {
+      var seen = {}; r._n = []; r._raw = [];
+      r.aliases.concat([r.short]).forEach(function (a) { var n = norm(a); if (n && !seen[n]) { seen[n] = 1; r._n.push(n); r._raw.push(a); } });
+    });
     $('ver').textContent = 'ฉบับที่ใช้: ' + M.label + (M.effective ? ' (มีผลตั้งแต่ ' + M.effective + ')' : '') + ' · ' + M.records.length + ' รายการ';
     var d = M.records.filter(function (r) { return /หัด \(Measles\)/.test(r.short + r.title); })[0];
     if (d) { $('demoTitle').textContent = '🔴 ' + d.title; $('demoSub').textContent = '📋 เกณฑ์สอบสวนโรค ฉบับ ' + M.label + ' · หน้า ' + d.pages[0]; var i = $('demoImg'); i.src = M.base + d.images[0].pre; i.hidden = false; }
